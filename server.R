@@ -356,7 +356,7 @@ server <- function(input, output, session) {
          %s
          <div class='sp-actions'>%s</div>
        </div>",
-      emoji, row$name[1] %||% code, code, where,
+      emoji, htmltools::htmlEscape(as.character(row$name[1] %||% code)), code, htmltools::htmlEscape(where),
       if (supported) fmt_count(row$n_trees[1]) else "–", noun,
       if (supported) fmt_count(row$n_species[1]) else "–",
       size_line, support_line, actions))
@@ -425,10 +425,10 @@ server <- function(input, output, session) {
         supported <- identical(r$support_status, "supported_sampled_context")
         if (!supported) return(sprintf(
           "<b>%s</b> · %s, %s<br><b>–</b> live plants · <b>–</b> species<br><b>No supported census; not zero.</b><br><span style='color:#2f8fc4;font-weight:700'>Tap for site details</span>",
-          r$site, r$name %||% r$site, r$state %||% ""))
+          r$site, htmltools::htmlEscape(as.character(r$name %||% r$site)), htmltools::htmlEscape(as.character(r$state %||% ""))))
         sprintf(
           "<b>%s</b> · %s, %s<br><b>%s</b> %s · <b>%s</b> species<br>tallest %sm · widest %scm<br><span style='color:#2f8fc4;font-weight:700'>Tap for site options</span>",
-          r$site, r$name %||% r$site, r$state %||% "",
+          r$site, htmltools::htmlEscape(as.character(r$name %||% r$site)), htmltools::htmlEscape(as.character(r$state %||% "")),
           fmt_count(r$n_trees),
           if (identical(r$primary_channel, "shrub_sapling_basal")) "shrubs & saplings" else "trees",
           fmt_count(r$n_species), fmt_num(r$tallest_m), fmt_num(r$biggest_diam_cm))
@@ -524,7 +524,7 @@ server <- function(input, output, session) {
       div(class = "hero-grid",
         hero(if (supported) nrow(one) else "–", paste0("live ", sp$nouns), icon = if (shrub) "flower2" else "tree", tone = "pine",
              ttl = sprintf("Live tagged %s %s, one count per individual.", sp$nouns, thresh)),
-        hero(if (supported) dplyr::n_distinct(woody_sp$scientificName) else "–", "identified species", icon = "diagram-3", tone = "sky",
+        hero(if (supported) dplyr::n_distinct(woody_sp$scientificName) else "–", "identified woody species", icon = "diagram-3", tone = "sky",
              ttl = sprintf("Identified species among live %s %s. Tap to inspect measured taxon contribution within this channel.", sp$nouns, thresh), click = if (nrow(woody_sp)) "species" else NULL),
         hero(if (is.finite(tallest)) round(tallest, 1) else "–", "m tallest", icon = "arrows-vertical", tone = "gold",
              ttl = sprintf("Tallest live %s at the site, among records that pass the size screen (an entry out of line with the plant's own records is flagged in Data quality, not shown here).", sp$noun)),
@@ -606,7 +606,7 @@ server <- function(input, output, session) {
     st <- stand_site(rv$snap, rv$plots, sp)
     insight_banner("stars", tone = "pine",
       HTML(sprintf("Within the supported <b>%s</b>, <b><i>%s</i></b> has the largest equal-plot measured contribution (%d stem records). <span class='ci-hero'>%d</span> identified species are represented; the channel mean is <b>%s</b> m²/ha. This is sampled measurement contribution, not ecological dominance.",
-        sp$channel_label, ss$scientificName[1], ss$stems[1],
+        sp$channel_label, htmltools::htmlEscape(as.character(ss$scientificName[1])), ss$stems[1],
         dplyr::n_distinct(species_level_only(woody_only(rv$one, sp))$scientificName),
         if (is.null(st)) "–" else fmt_num(st$ba_ha))))
   })
