@@ -72,15 +72,20 @@ server <- function(input, output, session) {
     div(id = "siteSourceGap", class = "source-gap-note", role = "note",
       div(class = "source-gap-icon", bs_icon("exclamation-diamond-fill")),
       div(class = "source-gap-copy",
-        div(class = "source-gap-title", "Coverage note · all plant forms at this place"),
-        p(HTML(sprintf(
-          "NEON has <b>%s preserved measurement records</b> from <b>%s plot visit%s</b> without the matching plot sampling record. They are not used in the active <b>%s</b> summary and are never read as zero or plant absence.",
+        div(class = "source-gap-title", HTML(sprintf(
+          "Coverage note: <b>%s records</b> from <b>%s plot visit%s</b> are held, not zero.",
           fmt_count(gap$records), fmt_count(gap$contexts),
-          if (gap$contexts == 1L) "" else "s", channel))),
-        p(class = "source-gap-scope",
-          "These site-wide counts cover every recorded plant form, including forms outside this measurement view. The ledger gives the exact plot and visit keys; the full data download contains every matching measurement row.")),
-      downloadButton("sourceGapCsv", tagList(bs_icon("download"), " Download gap ledger (CSV)"),
-                     class = "btn-outline-dark btn-sm source-gap-download"))
+          if (gap$contexts == 1L) "" else "s"))),
+        tags$details(class = "source-gap-details",
+          tags$summary("Why, and the exact keys"),
+          p(HTML(sprintf(
+            "NEON has <b>%s preserved measurement records</b> from <b>%s plot visit%s</b> without the matching plot sampling record. They are not used in the active <b>%s</b> summary and are never read as zero or plant absence.",
+            fmt_count(gap$records), fmt_count(gap$contexts),
+            if (gap$contexts == 1L) "" else "s", channel))),
+          p(class = "source-gap-scope",
+            "These site-wide counts cover every recorded plant form at this place, including forms outside this measurement view. The ledger gives the exact plot and visit keys; the full data download contains every matching measurement row."),
+          downloadButton("sourceGapCsv", tagList(bs_icon("download"), " Download gap ledger (CSV)"),
+                         icon = NULL, class = "btn-outline-dark btn-sm source-gap-download"))))
   }
 
   source_gap_inline <- function() {
@@ -623,7 +628,7 @@ server <- function(input, output, session) {
       if (nrow(gg)) pts <- c(pts, sprintf("Across <b>%s</b> comparable remeasured %s, median annualized %s change is <b>%.2f cm/yr</b>.", format(nrow(gg), big.mark=","), sp$nouns, sp$size_lab, stats::median(gg$growth_cm_yr, na.rm=TRUE)))
     }
     pts <- c(pts, "Sampled absence is retained as zero; impractical, dendrometer-only, or otherwise unsupported plot-events are held out rather than turned into zeros. Biomass is not estimated.")
-    div(class = "insight-list", lapply(pts, function(t) div(class = "il-item", bs_icon("dot"), HTML(t))))
+    div(class = "insight-list", lapply(pts, function(t) div(class = "il-item", bs_icon("dot"), tags$span(HTML(t)))))
   })
 
   # ---- STAND STRUCTURE ----------------------------------------------------
@@ -1710,9 +1715,8 @@ server <- function(input, output, session) {
   output$threshSliderUI <- renderUI({
     d <- thresh_base(); req(!is.null(d), nrow(d) > 0)
     needs_channel <- (input$threshMetric %||% "ba_ha") %in% c("ba_ha", "biggest")
-    if (needs_channel && identical(input$threshType %||% "all", "all"))
-      return(div(class = "search-empty", bs_icon("arrow-left-right"),
-        " Choose Tree DBH or Shrub & sapling basal before filtering a channel-specific area or diameter measure."))
+    # The count line below the controls says which channel to pick.
+    if (needs_channel && identical(input$threshType %||% "all", "all")) return(NULL)
     col <- thresh_col(input$threshMetric %||% "ba_ha")
     v <- suppressWarnings(as.numeric(d[[col]])); v <- v[is.finite(v)]
     if (!length(v)) return(NULL)
@@ -1721,6 +1725,14 @@ server <- function(input, output, session) {
       ba_ha = "Min measured area (m²/ha)", biggest = "Min biggest measured stem (cm)", tallest = "Min tallest measured plant (m)")
     sliderInput("threshMin", lab, min = lo, max = hi, value = lo, step = max(1, round((hi - lo) / 50)), width = "260px")
   })
+
+  # Area and diameter need one physical channel; "All supported channels" is
+  # only valid for height. Shared by the count line and the table.
+  thresh_needs_pick <- reactive({
+    (input$threshMetric %||% "ba_ha") %in% c("ba_ha", "biggest") &&
+      identical(input$threshType %||% "all", "all")
+  })
+  THRESH_PICK_MSG <- "Pick Tree DBH or Shrub & sapling basal to rank by area or stem size."
 
   thresh_hits <- reactive({
     d <- thresh_base(); req(!is.null(d), nrow(d) > 0)
@@ -1736,6 +1748,8 @@ server <- function(input, output, session) {
 
   output$threshCount <- renderUI({
     if (is.null(SI_CHANNEL_SITES)) return(div(class = "search-empty", bs_icon("exclamation-triangle"), " The channel search index isn't bundled in this build."))
+    if (isTRUE(thresh_needs_pick()))
+      return(div(class = "search-count search-empty", bs_icon("arrow-left-right"), " ", THRESH_PICK_MSG))
     d <- thresh_hits(); base <- thresh_base()
     div(class = "search-count", tags$b(sprintf("%d", nrow(d))),
       sprintf(" of %d supported site-channel views", nrow(base)),
@@ -1746,6 +1760,9 @@ server <- function(input, output, session) {
 
   output$threshHits <- DT::renderDT({
     d <- thresh_hits(); req(!is.null(d))
+    if (isTRUE(thresh_needs_pick()))
+      return(DT::datatable(data.frame(Message = THRESH_PICK_MSG),
+                           rownames = FALSE, options = list(dom = "t")))
     if (!nrow(d)) return(DT::datatable(data.frame(Message = "No sites pass that threshold."),
                                        rownames = FALSE, options = list(dom = "t")))
     df <- data.frame(

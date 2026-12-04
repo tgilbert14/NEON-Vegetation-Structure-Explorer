@@ -136,10 +136,16 @@ button.qc-flag:hover { transform: translateX(2px); box-shadow: 0 3px 12px var(--
   font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .channel-picker .shiny-options-group { display: flex; flex-wrap: wrap; gap: .35rem; }
 .channel-picker .radio-inline {
-  min-height: 44px; margin: 0 !important; padding: .65rem .7rem .6rem 1.8rem;
+  position: relative; display: inline-flex; align-items: center;
+  min-height: 44px; margin: 0 !important; padding: .65rem .8rem .6rem 2.1rem;
   border: 1px solid color-mix(in srgb, var(--green) 36%, var(--line));
   border-radius: 999px; background: var(--paper); color: var(--ink);
   font-size: .78rem; font-weight: 750; line-height: 1.2; }
+/* outrank bslib's inline-radio padding-left (1.9em) so the radio clears the label */
+.channel-picker .shiny-options-group .radio-inline { padding-left: 2.1rem; }
+/* keep the native radio inside the pill, vertically centred */
+.channel-picker .radio-inline input[type=radio] {
+  position: absolute; left: .75rem; top: 50%; margin: 0; transform: translateY(-50%); }
 .channel-picker .radio-inline:has(input:checked) {
   border-color: var(--green); background: color-mix(in srgb, var(--green) 14%, var(--paper));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 24%, transparent); }
@@ -377,7 +383,7 @@ body {
    pretending an unmatched measurement is a zero or an absence. */
 .source-gap-note {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
   margin-top: 14px;
@@ -399,6 +405,12 @@ body {
   border-top: 1px dashed var(--line); font-size: 12px; line-height: 1.45; }
 .source-gap-inline .bi { margin-right: 4px; color: var(--gold-ink); }
 .source-gap-inline a { color: var(--pine); font-weight: 750; }
+/* the coverage note is one line; the reasons and the ledger sit one tap away */
+.source-gap-details { margin-top: 4px; font-size: 12.5px; }
+.source-gap-details > summary { cursor: pointer; min-height: 24px; color: #5a4608; font-weight: 750; }
+.source-gap-details[open] > summary { margin-bottom: 4px; }
+.source-gap-details .source-gap-download { margin-top: 8px; }
+[data-bs-theme="dark"] .source-gap-details > summary { color: #ffe08a; }
 [data-bs-theme="dark"] .source-gap-note { color: #ffeab7; background: #3f3214; border-color: #8e7424; }
 [data-bs-theme="dark"] .source-gap-title,
 [data-bs-theme="dark"] .source-gap-icon { color: #ffe08a; }

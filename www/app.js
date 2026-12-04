@@ -156,6 +156,10 @@ function smtLoadDone() {
     try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
   }
   smtLastFocus = null;
+  // An opened place starts at its name and hero, wherever the picker sat on
+  // the page. A refused load keeps the picker in view.
+  var tabs = document.getElementById("mainTabsWrap");
+  if (wasOpen && tabs && tabs.getClientRects().length) window.scrollTo(0, 0);
 }
 
 // The overlay has no interactive choices: while its aria-modal dialog is open,
