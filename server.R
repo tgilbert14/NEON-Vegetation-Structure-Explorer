@@ -31,13 +31,13 @@ server <- function(input, output, session) {
   }
   fmt_num <- function(x, digits = 1, big = FALSE) {
     x <- suppressWarnings(as.numeric(x))
-    if (!length(x) || !is.finite(x[[1]])) return("—")
+    if (!length(x) || !is.finite(x[[1]])) return("–")
     formatC(x[[1]], format = "f", digits = digits,
             big.mark = if (big) "," else "", drop0trailing = FALSE)
   }
   fmt_count <- function(x) {
     x <- suppressWarnings(as.numeric(x))
-    if (!length(x) || !is.finite(x[[1]])) return("—")
+    if (!length(x) || !is.finite(x[[1]])) return("–")
     format(round(x[[1]]), big.mark = ",", scientific = FALSE, trim = TRUE)
   }
 
@@ -158,7 +158,7 @@ server <- function(input, output, session) {
       return(div(class = "site-bio search-empty", role = "status", `aria-live` = "polite",
         bs_icon("exclamation-triangle-fill"),
         div(tags$b("Candidate data family on hold. "),
-          "The exact 42-site v2 contract, official source receipt, and search index do not yet agree. Derived counts, site views, and network search are unavailable—this is not evidence of zero vegetation.")))
+          "The exact 42-site v2 contract, official source receipt, and search index do not yet agree. Derived counts, site views, and network search are unavailable; this is not evidence of zero vegetation.")))
     }
     req(input$site)
     b <- site_bio(input$site)
@@ -181,7 +181,7 @@ server <- function(input, output, session) {
         warning(sprintf("refused Vegetation bundle: %s", paste(contract_check$reason, collapse = "; ")))
         showNotification("This site bundle is outside the exact validated v2 data family. Derived views remain on hold.", type = "warning", duration = 8)
       } else {
-        showNotification("No supported census is available for this site; that is held—not zero.", type = "warning", duration = 8)
+        showNotification("No supported census is available for this site; that is held, not zero.", type = "warning", duration = 8)
       }
       return(invisible(FALSE))
     }
@@ -221,10 +221,10 @@ server <- function(input, output, session) {
     shinyjs::show("mainTabsWrap"); shinyjs::show("treePickerWrap"); shinyjs::hide("splash")
     one <- rv$one; sz <- one[[rv$spec$col]]
     lab_meas <- ifelse(is.finite(sz), paste0(round(sz), "cm"),
-                       ifelse(is.finite(one$height), paste0(round(one$height), "m tall"), "—"))
+                       ifelse(is.finite(one$height), paste0(round(one$height), "m tall"), "–"))
     ch <- setNames(plant_key_vec(one), sprintf("%s · %s · %s · %s",
             short_tree(one$individualID), one$plotID,
-            ifelse(is.na(one$scientificName), "—", one$scientificName), lab_meas))
+            ifelse(is.na(one$scientificName), "–", one$scientificName), lab_meas))
     lab_one <- size_lab_rows(one, rv$spec)
     rv$lab_keys <- plant_key_vec(lab_one)
     lab_ch <- ch[plant_key_vec(one) %in% rv$lab_keys]
@@ -352,8 +352,8 @@ server <- function(input, output, session) {
          <div class='sp-actions'>%s</div>
        </div>",
       emoji, row$name[1] %||% code, code, where,
-      if (supported) fmt_count(row$n_trees[1]) else "—", noun,
-      if (supported) fmt_count(row$n_species[1]) else "—",
+      if (supported) fmt_count(row$n_trees[1]) else "–", noun,
+      if (supported) fmt_count(row$n_species[1]) else "–",
       size_line, support_line, actions))
   }
 
@@ -362,16 +362,16 @@ server <- function(input, output, session) {
     if (is.null(row) || !nrow(row))
       return(modalDialog(title = "Site info", easyClose = TRUE, footer = modalButton("Close"),
                          p("No details are available for this site.")))
-    dash   <- function(x) if (length(x) == 0 || is.na(x) || !nzchar(as.character(x))) "—" else as.character(x)
+    dash   <- function(x) if (length(x) == 0 || is.na(x) || !nzchar(as.character(x))) "–" else as.character(x)
     supported <- identical(row$support_status[1], "supported_sampled_context")
     shrub  <- identical(row$primary_channel[1], "shrub_sapling_basal")
     emoji  <- if (!supported) "\u26A0\uFE0F" else if (shrub) "\U0001F33F" else "\U0001F333"
     noun   <- if (!supported) "live plants" else if (shrub) "shrubs & saplings" else "trees"
     coords <- if (!is.na(row$lat[1]) && !is.na(row$lng[1]))
-      sprintf("%.3f, %.3f", row$lat[1], row$lng[1]) else "—"
+      sprintf("%.3f, %.3f", row$lat[1], row$lng[1]) else "–"
     bio    <- site_bio(code)
     stat <- function(v, lab) div(class = "si-stat",
-      div(class = "si-stat-n", if (is.null(v) || is.na(v)) "—" else format(v, big.mark = ",")),
+      div(class = "si-stat-n", if (is.null(v) || is.na(v)) "–" else format(v, big.mark = ",")),
       div(class = "si-stat-l", lab))
     modalDialog(
       title = HTML(sprintf("%s %s <span class='si-code'>(%s)</span>", emoji, dash(row$name[1]), code)),
@@ -419,7 +419,7 @@ server <- function(input, output, session) {
       label_fn = function(r) {
         supported <- identical(r$support_status, "supported_sampled_context")
         if (!supported) return(sprintf(
-          "<b>%s</b> · %s, %s<br><b>—</b> live plants · <b>—</b> species<br><b>No supported census; not zero.</b><br><span style='color:#2f8fc4;font-weight:700'>Tap for site details</span>",
+          "<b>%s</b> · %s, %s<br><b>–</b> live plants · <b>–</b> species<br><b>No supported census; not zero.</b><br><span style='color:#2f8fc4;font-weight:700'>Tap for site details</span>",
           r$site, r$name %||% r$site, r$state %||% ""))
         sprintf(
           "<b>%s</b> · %s, %s<br><b>%s</b> %s · <b>%s</b> species<br>tallest %sm · widest %scm<br><span style='color:#2f8fc4;font-weight:700'>Tap for site options</span>",
@@ -517,13 +517,13 @@ server <- function(input, output, session) {
                      class = "hero-report")),
       source_gap_notice(),
       div(class = "hero-grid",
-        hero(if (supported) nrow(one) else "—", paste0("live ", sp$nouns), icon = if (shrub) "flower2" else "tree", tone = "pine",
+        hero(if (supported) nrow(one) else "–", paste0("live ", sp$nouns), icon = if (shrub) "flower2" else "tree", tone = "pine",
              ttl = sprintf("Live tagged %s %s, one count per individual.", sp$nouns, thresh)),
-        hero(if (supported) dplyr::n_distinct(woody_sp$scientificName) else "—", "identified species", icon = "diagram-3", tone = "sky",
+        hero(if (supported) dplyr::n_distinct(woody_sp$scientificName) else "–", "identified species", icon = "diagram-3", tone = "sky",
              ttl = sprintf("Identified species among live %s %s. Tap to inspect measured taxon contribution within this channel.", sp$nouns, thresh), click = if (nrow(woody_sp)) "species" else NULL),
-        hero(if (is.finite(tallest)) round(tallest, 1) else "—", "m tallest", icon = "arrows-vertical", tone = "gold",
+        hero(if (is.finite(tallest)) round(tallest, 1) else "–", "m tallest", icon = "arrows-vertical", tone = "gold",
              ttl = sprintf("Tallest live %s at the site, among records that pass the size screen (an entry out of line with the plant's own records is flagged in Data quality, not shown here).", sp$noun)),
-        hero(if (is.finite(biggest)) round(biggest, 1) else "—", paste0("cm biggest ", sp$size_lab), icon = "circle", tone = "bark",
+        hero(if (is.finite(biggest)) round(biggest, 1) else "–", paste0("cm biggest ", sp$size_lab), icon = "circle", tone = "bark",
              ttl = sprintf("Largest live %s by %s, among records whose diameter passes the size screen. Tap to see the biggest.", sp$noun, sp$size_full), click = if (is.finite(biggest)) "biggest" else NULL)))
   })
 
@@ -600,10 +600,10 @@ server <- function(input, output, session) {
     sp <- SP(); ss <- species_structure(rv$snap, rv$plots, sp); req(!is.null(ss), nrow(ss) > 0)
     st <- stand_site(rv$snap, rv$plots, sp)
     insight_banner("stars", tone = "pine",
-      HTML(sprintf("Within the supported <b>%s</b>, <b><i>%s</i></b> has the largest equal-plot measured contribution (%d stem records). <span class='ci-hero'>%d</span> identified species are represented; the channel mean is <b>%s</b> m²/ha. This is sampled measurement contribution—not ecological dominance.",
+      HTML(sprintf("Within the supported <b>%s</b>, <b><i>%s</i></b> has the largest equal-plot measured contribution (%d stem records). <span class='ci-hero'>%d</span> identified species are represented; the channel mean is <b>%s</b> m²/ha. This is sampled measurement contribution, not ecological dominance.",
         sp$channel_label, ss$scientificName[1], ss$stems[1],
         dplyr::n_distinct(species_level_only(woody_only(rv$one, sp))$scientificName),
-        if (is.null(st)) "—" else fmt_num(st$ba_ha))))
+        if (is.null(st)) "–" else fmt_num(st$ba_ha))))
   })
   output$siteInsights <- renderUI({
     snap <- rv$snap; one <- rv$one; req(snap, one); sp <- SP()
@@ -653,7 +653,7 @@ server <- function(input, output, session) {
                if (ratio >= 1.2) "moderately weighted toward smaller measured stems" else
                "fairly even across the displayed basal-size classes"
       insight_banner("bar-chart-fill", tone = "pine",
-        HTML(sprintf("By <b>basal stem diameter</b>, this sampled snapshot is <b>%s</b>%s. That is a descriptive size pattern—not evidence of recruitment, age, or regeneration.",
+        HTML(sprintf("By <b>basal stem diameter</b>, this sampled snapshot is <b>%s</b>%s. That is a descriptive size pattern, not evidence of recruitment, age, or regeneration.",
           shape, if (!is.na(ratio)) sprintf(" (about %.1f small per large measured stem)", ratio) else "")))
     } else {
       shape <- if (is.na(ratio)) "concentrated in the smaller classes" else
@@ -705,7 +705,7 @@ server <- function(input, output, session) {
         div(class = "ci-text", HTML(paste0(
           "<b>Plot estimate held.</b> The bundled record does not contain a matched, supported ",
           if (identical(sp$type, "shrubland")) "shrub/sapling" else "tree",
-          " sampling opportunity with a valid area denominator. That is an unknown/unsupported state—not evidence of zero woody vegetation."))),
+          " sampling opportunity with a valid area denominator. That is an unknown/unsupported state, not evidence of zero woody vegetation."))),
         source_gap_inline()))
     }
     pre  <- if (st$n_plots < 3) "Preliminary (few plots): " else ""
@@ -788,7 +788,7 @@ server <- function(input, output, session) {
     sp <- SP(); g <- fast_growers()
     if (is.null(g)) return(DT::datatable(data.frame(Message = sprintf("No comparable positive diameter-change records for %s yet.", sp$nouns)), rownames = FALSE, options = list(dom = "t")))
     lab0 <- sprintf("First %s (cm)", sp$size_lab); lab1 <- sprintf("Last %s (cm)", sp$size_lab)
-    df <- data.frame(Plant = short_tree(g$individualID), Plot = g$plotID %||% "—", Species = g$scientificName,
+    df <- data.frame(Plant = short_tree(g$individualID), Plot = g$plotID %||% "–", Species = g$scientificName,
                      v0 = round(g$d0,1), v1 = round(g$d1,1),
                      `Annualized change (cm/yr)` = g$growth_cm_yr, check.names = FALSE)
     names(df)[4:5] <- c(lab0, lab1)
@@ -817,7 +817,7 @@ server <- function(input, output, session) {
     # inline onclick (CSP / dsvg-curl rule). Carried in customdata for plotly_click.
     g$tip <- paste0(
       "<span class='smt-pin-emoji'>", sp$emoji, "</span> <b>", g$short, "</b><br/>",
-      "<em>", ifelse(is.na(g$scientificName), "—", g$scientificName), "</em><br/>",
+      "<em>", ifelse(is.na(g$scientificName), "–", g$scientificName), "</em><br/>",
       "<span class='smt-pin-stats'>", round(g$d1, 1), " cm last recorded ", sp$size_lab, " · ",
         sprintf("%+.2f", g$growth_cm_yr), " cm/yr</span>",
       "<br/><span class='smt-open' role='button' tabindex='0' data-tag='", growth_key_vec(g),
@@ -939,14 +939,14 @@ server <- function(input, output, session) {
     pts$key <- if (keycol == "species") as.character(pts$scientificName)
                else if (keycol == "canopyPosition") as.character(pts$canopyPosition)
                else ifelse(grepl("^Live", pts$plantStatus), "Live", "Dead/other")
-    pts$key[is.na(pts$key) | pts$key == ""] <- "—"
+    pts$key[is.na(pts$key) | pts$key == ""] <- "–"
     keys <- sort(unique(pts$key))
     kpal <- if (keycol == "species") (rv$pal %||% make_species_pal(pts))
             else stats::setNames(forest_ramp(length(keys)), keys)
     muted_col <- if (is_dark()) "#a4c0aa" else "#5a6a82"; qcol <- if (is_dark()) "#7e8da0" else "#9aa6b2"
     pts$tip <- paste0(
       "<span class='smt-pin-emoji'>", sp$emoji, "</span> <b>", pts$short, "</b><br/>",
-      "<em>", ifelse(is.na(pts$scientificName), "—", pts$scientificName), "</em><br/>",
+      "<em>", ifelse(is.na(pts$scientificName), "–", pts$scientificName), "</em><br/>",
       "<span class='smt-pin-stats'>", round(pts$size,1), " cm ", sp$size_lab, " · ", round(pts$height,1), " m tall",
         ifelse(is.na(pts$canopyPosition), "", paste0("<br/>", pts$canopyPosition)), "</span>",
       "<br/><span class='smt-open' role='button' tabindex='0' data-tag='", plant_key_vec(pts),
@@ -998,7 +998,7 @@ server <- function(input, output, session) {
       div(class = "ls-body",
         div(class = "ls-id", tags$b(short_tree(row$individualID)), sprintf(" · %s · %s · %s cm %s · %s m",
           row$plotID,
-          ifelse(is.na(row$scientificName),"—",row$scientificName), round(row[[sp$col]],1), sp$size_lab, ifelse(is.na(row$height),"—",round(row$height,1)))),
+          ifelse(is.na(row$scientificName),"–",row$scientificName), round(row[[sp$col]],1), sp$size_lab, ifelse(is.na(row$height),"–",round(row$height,1)))),
         div(class = "ls-dom", ifelse(is.na(row$plantStatus),"",row$plantStatus))),
       actionButton("goTreeFromCard", tagList(bs_icon("arrows-fullscreen"), " Open full career"), class = "btn-outline-dark btn-sm"))
   })
@@ -1112,14 +1112,14 @@ server <- function(input, output, session) {
     else tagList(lapply(flags, function(f) div(class = paste("qc-flag", f$level),
       span(class = "qc-flag-ic", bs_icon(flag_ic[[f$level]] %||% "info-circle-fill")), span(HTML(f$text)))))
     cap_tbl <- if (is.null(hist) || !nrow(hist)) NULL else {
-      fnum <- function(x) ifelse(is.na(x) | !is.finite(x), "—", formatC(round(x,1), format="f", digits=1))
+      fnum <- function(x) ifelse(is.na(x) | !is.finite(x), "–", formatC(round(x,1), format="f", digits=1))
       dvals <- if (dcol %in% names(hist)) hist[[dcol]] else hist$stemDiameter
       tagList(div(class = "qc-section-h", bs_icon("clock-history"), " Every measurement"),
         div(class = "qc-cap-scroll", tags$table(class = "inspect-tbl",
           tags$thead(tags$tr(lapply(c("Date", sprintf("%s (cm)", SZ$size_lab), "Height (m)", "Status", "Evidence"), tags$th))),
           tags$tbody(lapply(seq_len(nrow(hist)), function(i) tags$tr(
-            tags$td(ifelse(is.na(hist$date[i]), "—", format(hist$date[i], "%Y-%m-%d"))), tags$td(fnum(dvals[i])),
-            tags$td(fnum(hist$height[i])), tags$td(ifelse(is.na(hist$plantStatus[i]),"—",hist$plantStatus[i])),
+            tags$td(ifelse(is.na(hist$date[i]), "–", format(hist$date[i], "%Y-%m-%d"))), tags$td(fnum(dvals[i])),
+            tags$td(fnum(hist$height[i])), tags$td(ifelse(is.na(hist$plantStatus[i]),"–",hist$plantStatus[i])),
             tags$td(span(
               class = if (identical(hist_evidence[[i]], "Comparable for change"))
                 "evidence-chip comparable" else "evidence-chip held",
@@ -1131,16 +1131,16 @@ server <- function(input, output, session) {
         div(div(class = "qc-id", short_tree(id)),
             div(class = "qc-sci", em(ifelse(is.na(sp),"unidentified",sp)),
                 sprintf(" · %s · %s", row$growthForm %||% "", row$plotID))),
-        div(class = "qc-head-badges", glow_badge(ifelse(is.na(row$plantStatus),"—",row$plantStatus),
+        div(class = "qc-head-badges", glow_badge(ifelse(is.na(row$plantStatus),"–",row$plantStatus),
             if (grepl("^Live", row$plantStatus %||% "")) DDL$green else DDL$dead))),
       div(class = "qc-tiles",
-        tile(ifelse(is.finite(d_now), round(d_now,1), "—"), paste0("cm ", SZ$size_lab)),
-        tile(ifelse(is.finite(row$height), round(row$height,1), "—"), "m tall"),
-        tile(ifelse(is.finite(growth), sprintf("%+.2f", growth), "—"), "cm/yr"),
-        tile(ifelse(is.na(pct), "—", paste0(pct, "%")), if (!is.na(pct)) sprintf("%%ile of %d live", ncoh) else "size %ile"),
-        tile(if (!n_visits) "—" else sprintf("%d/%d", n_comparable_events, n_visits),
+        tile(ifelse(is.finite(d_now), round(d_now,1), "–"), paste0("cm ", SZ$size_lab)),
+        tile(ifelse(is.finite(row$height), round(row$height,1), "–"), "m tall"),
+        tile(ifelse(is.finite(growth), sprintf("%+.2f", growth), "–"), "cm/yr"),
+        tile(ifelse(is.na(pct), "–", paste0(pct, "%")), if (!is.na(pct)) sprintf("%%ile of %d live", ncoh) else "size %ile"),
+        tile(if (!n_visits) "–" else sprintf("%d/%d", n_comparable_events, n_visits),
              "comparable / recorded"),
-        tile(ifelse(is.na(row$canopyPosition), "—", gsub(" .*","",row$canopyPosition)), "canopy")),
+        tile(ifelse(is.na(row$canopyPosition), "–", gsub(" .*","",row$canopyPosition)), "canopy")),
       div(class = "qc-section-h", bs_icon("graph-up"), sprintf(" Recorded diameter by event (%s)", SZ$size_full)),
       if (!is.null(trajectory) && nrow(trajectory$per_date) >= 2)
         tagList(
@@ -1171,10 +1171,10 @@ server <- function(input, output, session) {
         div(class = "tc-sci", em(ifelse(is.na(sp), "unidentified", sp))),
         div(class = "tc-nick", row$plotID),
         div(class = "tc-stats",
-          tcstat(ifelse(is.finite(d_now), round(d_now, 1), "—"), paste0("cm ", SZ$size_lab)),
-          tcstat(ifelse(is.finite(row$height), round(row$height, 1), "—"), "m tall"),
-          tcstat(ifelse(is.finite(growth), sprintf("%+.2f", growth), "—"), "cm/yr"),
-          tcstat(if (!n_visits) "—" else n_visits, "events")),
+          tcstat(ifelse(is.finite(d_now), round(d_now, 1), "–"), paste0("cm ", SZ$size_lab)),
+          tcstat(ifelse(is.finite(row$height), round(row$height, 1), "–"), "m tall"),
+          tcstat(ifelse(is.finite(growth), sprintf("%+.2f", growth), "–"), "cm/yr"),
+          tcstat(if (!n_visits) "–" else n_visits, "events")),
         div(class = "tc-foot", span(class = "tc-foot-app", "Vegetation Structure"),
             span(if (is.na(pct)) "" else paste0(pct, "%ile for species")))),
       div(class = "tc-toolbar",
@@ -1195,7 +1195,7 @@ server <- function(input, output, session) {
     # raw per-stem rows — otherwise a multi-stem shrub's line wanders/falls while
     # the plant is actually growing (the +cm/yr stat and the line must agree).
     tr <- tree_trajectory(career, id, dcol, rv$plots)
-    if (is.null(tr) || nrow(tr$per_date) < 2) return(note_plot("—"))
+    if (is.null(tr) || nrow(tr$per_date) < 2) return(note_plot("–"))
     pd <- tr$per_date; multi <- any(pd$n_stems > 1)
     pd$lab <- ifelse(pd$n_stems > 1,
       sprintf("%.1f cm whole-plant (%d stems)", pd$dbh, pd$n_stems), sprintf("%.1f cm", pd$dbh))
@@ -1389,7 +1389,7 @@ server <- function(input, output, session) {
         c(stats::median(rv$plots$lng, na.rm = TRUE), stats::median(rv$plots$lat, na.rm = TRUE)) else c(-98, 39)
       return(leaflet::leaflet() %>% add_suite_basemap("CartoDB.Positron") %>%
         leaflet::setView(ctr[1], ctr[2], zoom = if (all(is.finite(ctr))) 9 else 4) %>%
-        leaflet::addControl("No supported, matched plot-event summary is available to map. This is held—not zero.", position = "topright"))
+        leaflet::addControl("No supported, matched plot-event summary is available to map. This is held, not zero.", position = "topright"))
     }
     metric <- input$mapMetric %||% "ba_ha"
     if (!metric %in% names(lb)) metric <- "ba_ha"
@@ -1409,7 +1409,7 @@ server <- function(input, output, session) {
     lb$radius <- picker_radius(lb$ba_ha)
     lb$ba_label <- ifelse(is.finite(lb$ba_ha), sprintf("%.1f", lb$ba_ha), "held / unsupported")
     lb$density_label <- ifelse(is.finite(lb$density_ha), format(round(lb$density_ha), big.mark = ",", scientific = FALSE), "held")
-    lb$taxa_label <- ifelse(is.finite(lb$n_taxa), format(round(lb$n_taxa), big.mark = ",", scientific = FALSE), "—")
+    lb$taxa_label <- ifelse(is.finite(lb$n_taxa), format(round(lb$n_taxa), big.mark = ",", scientific = FALSE), "–")
     leaflet::leaflet(lb) %>% add_suite_basemap(input$view %||% "CartoDB.Positron") %>%
       leaflet::addCircleMarkers(lng = ~lng, lat = ~lat, radius = ~radius, fillColor = ~pal(val),
         color = "#fff", weight = 1, fillOpacity = 0.85, layerId = ~plotID,
@@ -1427,7 +1427,7 @@ server <- function(input, output, session) {
           ") across ", tags$b("42 bundled sites"), ". NEON tags woody plants, maps them, and revisits their ", tags$b("diameter, height, and status"), ". This app turns those field records into an explorable sampled-plot story while keeping the original keys and support states visible.")),
       div(class = "about-card", h4(bs_icon("rulers"), " Two measurement channels"),
         p("Full-plot tree records use ", tags$b("DBH"), " (diameter at breast height) with the tree sampled area. Nested shrub and sapling records use basal diameter with their separate shrub/sapling sampled area. Small-tree DBH records stay in the preserved download but are intentionally withheld from summaries until a dedicated nested-area DBH channel is registered. The app never ranks unlike physical channels as though they were one quantity."),
-        p(class = "caveat", bs_icon("exclamation-triangle"), " Sampled absence is a real zero. Sampling-impractical, dendrometer-only, invalid-area, invalid-required-diameter, and unmatched records are held as unsupported—not converted to zero. Per-hectare summaries are means across supported sampled plots, not wall-to-wall site estimates. QMD is stem-weighted.")),
+        p(class = "caveat", bs_icon("exclamation-triangle"), " Sampled absence is a real zero. Sampling-impractical, dendrometer-only, invalid-area, invalid-required-diameter, and unmatched records are held as unsupported, not converted to zero. Per-hectare summaries are means across supported sampled plots, not wall-to-wall site estimates. QMD is stem-weighted.")),
       div(class = "about-card", h4(bs_icon("graph-up"), " Growth & status"),
         p("Comparable diameter increments require the same plot + plant identity, stable event order, and an unchanged measurement point. Multi-stem basal records whose temporary stem labels cannot be aligned are not forced into a growth rate. Lost/unknown fates are censored from mortality."),
         p(class = "caveat", bs_icon("exclamation-triangle"), " Size distributions are descriptive snapshots; they do not establish recruitment or regeneration. Above-ground biomass is deliberately ", tags$b("not"), " estimated.")),
@@ -1460,7 +1460,7 @@ server <- function(input, output, session) {
       tot <- sum(ss$ba_m2_ha, na.rm = TRUE)
       items <- lapply(seq_len(min(20, nrow(ss))), function(i) tags$li(class = "rank-row",
         span(class = paste("rank-num", if (i <= 3) "top"), i),
-        span(class = "rank-name", em(ifelse(is.na(ss$scientificName[i]), "—", ss$scientificName[i]))),
+        span(class = "rank-name", em(ifelse(is.na(ss$scientificName[i]), "–", ss$scientificName[i]))),
         span(class = "rank-metric", sprintf("%.1f m²/ha", ss$ba_m2_ha[i])),
         span(class = "rank-sub", sprintf("%s%% · %s stem records", round(100 * ss$ba_m2_ha[i] / tot), ss$stems[i]))))
       showModal(modalDialog(easyClose = TRUE, title = tagList(bs_icon("bar-chart-steps"), " Species by measured area"),
@@ -1474,7 +1474,7 @@ server <- function(input, output, session) {
         onclick = sprintf("Shiny.setInputValue('rankPick','%s',{priority:'event'})", plant_key_vec(d)[i]),
         span(class = paste("rank-num", if (i <= 3) "top"), i),
         span(class = "rank-name", tags$b(short_tree(d$individualID[i])), " ",
-             em(ifelse(is.na(d$scientificName[i]), "—", d$scientificName[i]))),
+             em(ifelse(is.na(d$scientificName[i]), "–", d$scientificName[i]))),
         span(class = "rank-metric", sprintf("%.1f cm", d[[sp$col]][i])),
         span(class = "rank-go", bs_icon("arrow-right-circle"))))
       showModal(modalDialog(easyClose = TRUE, title = tagList(bs_icon("trophy"), sprintf(" Biggest %s by %s", sp$nouns, sp$size_lab)),
@@ -1527,7 +1527,7 @@ server <- function(input, output, session) {
         div(class = "podium-medal", medals[k]), div(class = "podium-emoji", SP()$emoji),
         div(class = "podium-id", r$tree),
         div(class = "podium-stat", sprintf("%s %s", r$value, r$unit)),
-        div(class = "podium-sp", em(ifelse(is.na(r$species), "—", r$species)))) })
+        div(class = "podium-sp", em(ifelse(is.na(r$species), "–", r$species)))) })
     div(class = "podium", cards)
   })
   output$fameTable <- DT::renderDT({
@@ -1613,7 +1613,7 @@ server <- function(input, output, session) {
         rowf(sprintf("Biggest %s (cm)", sizelab), a$biggest, b$biggest, comparable = cmp),
         rowf("Plots sampled", a$st$n_plots, b$st$n_plots, digits = 0)))
     div(tbl, div(class = "compare-foot", bs_icon("info-circle"),
-      if (mixed) " The sites use different physical channels and sampled areas, so diameter, area, and density rows are context—not a ranking. " else " ",
+      if (mixed) " The sites use different physical channels and sampled areas, so diameter, area, and density rows are context, not a ranking. " else " ",
       "Summaries cover supported sampled plots; observed species and record sizes also vary with sampling effort. No row is a wall-to-wall site inventory."))
   })
 
@@ -1675,7 +1675,7 @@ server <- function(input, output, session) {
       `Measured area index (m²/ha)` = round(h$ba_m2_ha, 1),
       `Live stem records` = round(h$n_stems),
       `Latest supported plot years` = ifelse(
-        is.na(h$year_min), "—",
+        is.na(h$year_min), "–",
         ifelse(h$year_min == h$year_max, as.character(h$year_min), sprintf("%d–%d", h$year_min, h$year_max))
       ),
       check.names = FALSE, stringsAsFactors = FALSE)
@@ -1780,7 +1780,7 @@ server <- function(input, output, session) {
           p("See what crews measured, how comparable measurements changed, or open one tagged plant."))),
         tags$li(div(class = "help-step-number", "3"), div(
           tags$b("Check the evidence"),
-          p("Every summary shows its support. Grey or unavailable means “we cannot make that comparison”—never zero plants.")))),
+          p("Every summary shows its support. Grey or unavailable means “we cannot make that comparison”, never zero plants.")))),
       tags$details(class = "help-methods",
         tags$summary(bs_icon("shield-check"), " How we keep comparisons fair"),
         tags$ul(
