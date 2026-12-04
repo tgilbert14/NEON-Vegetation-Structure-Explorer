@@ -592,7 +592,6 @@ source_receipt_check <- function(receipt) {
   }
   .veg_gate_result(!length(reason), reason, receipt)
 }
-valid_source_receipt <- function(receipt) isTRUE(source_receipt_check(receipt)$ok)
 
 site_index_check <- function(index) {
   reason <- character(0)
@@ -658,7 +657,6 @@ site_index_check <- function(index) {
   if (!receipt_check$ok) reason <- c(reason, receipt_check$reason)
   .veg_gate_result(!length(reason), reason, if (receipt_check$ok) receipt else NULL)
 }
-valid_site_index <- function(index) isTRUE(site_index_check(index)$ok)
 
 search_index_check <- function(index, site_index, source_receipt) {
   reason <- character(0)
@@ -751,9 +749,6 @@ search_index_check <- function(index, site_index, source_receipt) {
     reason <- c(reason, "search index source receipt differs from the site index")
   }
   .veg_gate_result(!length(reason), reason, if (receipt_check$ok) index$source_receipt else NULL)
-}
-valid_search_index <- function(index, site_index, source_receipt) {
-  isTRUE(search_index_check(index, site_index, source_receipt)$ok)
 }
 
 SITE_INDEX_CANDIDATE <- tryCatch(readRDS("data/site_index.rds"), error = function(e) NULL)
@@ -1152,9 +1147,6 @@ bundle_contract_check <- function(bundle, expected_site = NULL,
   }
   .veg_gate_result(!length(reason), reason, if (receipt_check$ok) meta$source_receipt else NULL)
 }
-valid_veg_bundle <- function(bundle, expected_site = NULL) {
-  isTRUE(bundle_contract_check(bundle, expected_site = expected_site)$ok)
-}
 
 site_table <- if (length(BUNDLED)) {
   m <- neon_sites[match(BUNDLED, neon_sites$site), ]
@@ -1226,7 +1218,6 @@ glow_badge <- function(label, color = "#2f8a52", glow = color) {
 }
 card_head <- function(icon, title, ...)
   bslib::card_header(class = "with-info", bsicons::bs_icon(icon), tags$span(class = "ch-title", " ", title), ...)
-fmt_int <- function(x) format(round(as.numeric(x)), big.mark = ",", trim = TRUE)
 
 # Code-native measurement mark used in the chrome and loading state. It depicts
 # a trunk, a diameter tape, and repeated-observation contours without inventing
