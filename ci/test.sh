@@ -33,7 +33,7 @@ fi
 
 # The candidate inspector is pinned: a refresh reviewer runs this exact file.
 python3 -B scripts/validation/inspect_vegetation_candidate.py --help >/dev/null
-echo "c1516f7b8f3e7328f0e3f651240b6acc8d892de56202a107231ef22228c36741  scripts/validation/inspect_vegetation_candidate.py" \
+echo "c5193f553984f63d1112bebcb1969444e714da544b749e0bac54b16900e911d4  scripts/validation/inspect_vegetation_candidate.py" \
   | sha256sum -c --quiet -
 
 # The cover page and the browser and server message contracts.

@@ -1,5 +1,6 @@
 /* =========================================================================
    app.js — NEON Vegetation Structure Explorer
+   Suite chrome lineage: shell patterns forked from NEON-Small-Mammal-Tracker-App@22ae61c (2026-06-18); theme and copy are this app's own.
    count-up stat counters, accessible loading state, the on-demand guided tour,
    and the Shiny custom-message handlers.
    ========================================================================= */

@@ -57,6 +57,26 @@ sources with what it installs. The manifest verifier (`scripts/verify_manifest.R
 geospatial packages such as `wk`; this prevents the missing-protocol Connect
 failure seen in the previous deployment.
 
+- **Connect content variable.** The app reads `CARTO_BASEMAP_KEY` at runtime.
+  Set it as a Connect Cloud content variable (see `.env.example`), not a repo
+  secret. It is a public, rate-limited tile identifier that rides in the tile
+  URL, not a credential. Without it the maps fall back to Esri's grey canvas,
+  which has no detail past z16 at rural sites, so plot zoom is degraded.
+- **Response headers are the platform's.** Connect Cloud controls the HTTP
+  response headers; the repo cannot set CSP, HSTS, or `frame-ancestors`. The app
+  has no login and holds no user data, so this is accepted as a platform setting.
+- **Branch ruleset (owner setting).** `main` should carry a ruleset that requires
+  a pull request and the `check` check, and blocks force-push and
+  deletion. Tim sets it in GitHub settings; agents do not change it.
+- **Served revision.** The suite's `live` workflow (release path step 6) is the
+  automatic check after every merge. The page also carries
+  `<meta name="ddl-build-digest">`, a sha256 over the sorted `<path>:<md5>` lines
+  of the deployed files (`R/build_receipt.R` `veg_app_files()`); compute the
+  expected value for a commit with
+  `python3 scripts/check_build_digest.py manifest.json` and compare it with the
+  live page by hand. Neither proves the package closure or the data science;
+  those stay with `check` and the release checklist.
+
 ## Routine refreshes
 
 Scheduled and manual refreshes use the same official-release and double-build

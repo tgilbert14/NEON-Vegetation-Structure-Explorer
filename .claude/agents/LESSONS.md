@@ -40,6 +40,19 @@
 - [2026-10-21] neonize · confirmed · Screen size spikes on live heights only: snapped and standing-dead
   boles read 1-2 m after a 15 m live record (dozens of false spikes at HARV), and lettered secondary
   boles under 10 cm legitimately carry the whole tree's height, so the height/DBH rule starts at 10 cm.
+- [2026-10-21] neonize · confirmed · A support-rule change can be smoke-tested without the raw fetch by
+  re-deriving plot support and the contract payload from a committed family's preserved rows with the
+  branch's builder functions; only the receipt ledgers then differ, and the official candidate stays the
+  authority. Lifting a hold also widens the app-side estimands, so check growth and mortality cohorts too.
+- [2026-10-21] hk · confirmed · VST mortality cohorts are mostly NEON's 5 annual tower plots; gate a rate at
+  K >= 5 plot clusters and n0 >= 30, put a Korn-Graubard cluster beta interval on every printed rate (a plot
+  jackknife printed 0.00 lower bounds beside observed deaths), end time at risk at the first dead census, and
+  count only NEON's three dead states as deaths ("Lost, presumed dead" is censored).
+- [2026-10-26] cedar · gap · status-only DP1.10098 rows carry no growthForm; a growthForm channel filter drops deaths.
+  Carry the last form forward.
+- [2026-10-26] lead · confirmed · reviewed curation (partial events, disturbance remarks) belongs in a committed CSV
+  that pins the source uid and a SHA-256 of the remark, so a NEON re-publication stops the build instead of
+  silently changing support.
 - [2026-12-04] neonize · confirmed · setup-r adds a moving CRAN mirror beside the dated RSPM snapshot, and pak
   takes the newest version of any unpinned direct package from it, so write_manifest.R's moving-repository
   gate fails the lane (refresh 47115893633 on 2026-12-03: shiny 1.15.0, rsconnect 1.12.0; bslib 0.12.0 in
@@ -58,3 +71,8 @@
   from cran.rstudio.com (the committed receipt says 4.0.1) and saved them to a cache on main. Prove a fetch
   lane's `cran:` on paper against the snapshot's PACKAGES index (R 4.5.2 on 2026-07-15: 46 packages,
   neonUtilities 4.0.1, highest R floor 4.2) and roll its cache key with the others.
+- [2026-12-04] neonize · confirmed · Merging a long-held science PR onto a base whose CI moved: take main's
+  ci/ and workflows byte for byte, carry the PR's pins into the app-owned ci/test.sh, rebuild manifest.json
+  from main's package records with `node ci/manifest.mjs fix`, and `git diff --quiet <promotion> -- data
+  data-sample` to prove the promoted bundles did not move. Recompute the PR's "before" column too: #19's
+  default-channel "19 / 18 / 5" for v2 did not match main's committed index (4 / 33 / 5).

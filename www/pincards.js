@@ -1,5 +1,6 @@
 /* =========================================================================
    pincards.js — tap-to-pin cards + export-with-pins for the Size Lab scatter.
+   Suite chrome lineage: forked from NEON-Plant-Diversity@ac7ae91 (2026-06-18) and adapted here.
 
    Ported from the Big 12 Girth Index pin-card system (ggiraph) onto PLOTLY:
    the same draggable/resizable navy card + gold leader line + html-to-image

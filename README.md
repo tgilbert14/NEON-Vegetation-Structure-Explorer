@@ -59,10 +59,11 @@ and the [cover page](https://tgilbert14.github.io/NEON-Vegetation-Structure-Expl
 
    ![The SRER plot map coloured by measured area, above the data-quality scan with one warning-level flag](assets/walkthrough-06-map-quality.png)
 
-7. **Try another place.** **Places** (top right) goes back to the map. Open HARV (Harvard Forest) and
-   pick **Tree DBH**: the **Change** tab shows annualized diameter change between comparable
-   remeasurements and an annual cohort mortality rate. SRER's shrub plots have one supported census each
-   so far, so its Change tab says why the rate is held instead of showing one.
+7. **Try another place.** **Places** (top right) goes back to the map. Open HARV (Harvard Forest), which
+   opens in **Tree DBH**: the **Change** tab shows annualized diameter change between comparable
+   remeasurements and an annual cohort mortality rate with its 95% interval (2.47 %/yr, 1.79 to 3.31, on
+   40 plots). At SRER the shrub rate (0.69 %/yr on 11 plots) rests partly on 2019 censuses that NEON
+   recorded before it added the sampling fields, which the app counts for change only.
 
    ![The Change tab at HARV in the Tree DBH channel: a histogram of annualized diameter change beside the mortality rate and a live and dead snapshot](assets/walkthrough-07-change.png)
 
@@ -90,7 +91,9 @@ place.
 
 **Compare two places** (Place tab) sets two sites side by side: measured area, stem density, quadratic
 mean diameter, observed species, the tallest and biggest records and plots sampled. Where the two sites
-use different channels, the diameter, area and density rows are shown as context, not as a ranking.
+use different channels, the diameter, area and density rows are shown as context, not as a ranking. In
+one channel, a measured-area or density row is shaded only when both sites have at least 6 supported
+plots and a Welch t test on the plot values separates them.
 
 **Downloads.** The plot summary (CSV); a zip of every table with a data dictionary, a QC dictionary and a
 README; per-species and per-plant CSVs; per-flag and full QC reports; chart PNGs with pinned cards; and
@@ -109,18 +112,38 @@ area. The app never ranks the two channels as one quantity. Sampled absence is a
 sampling-impractical, dendrometer-only, invalid-area, invalid-required-diameter and unmatched records are
 held as unsupported, not converted to zero.
 
+The rules are contract `NEON-VST-DP1.10098.001-v3`. What decides which records count:
+
+- **Multi-bole trees.** A lettered secondary bole (`1234a`) whose parent bole is 10 cm or more in the same
+  plot visit no longer holds the whole visit out. Area, density and diameter still count boles of 10 cm
+  and over only, so the tree numbers stay comparable across sites and with the NEON Response Atlas. The
+  bole joins its parent as one plant for plant counts, status and mortality.
+- **Surveys before March 2020.** NEON added the `samplingImpractical` field on 2020-03-10 (changelog
+  16306). Earlier visits with records and every other check passed count for growth, mortality and plant
+  records only, never for the current snapshot, the indexes or a zero. Earlier visits with no records stay
+  held.
+- **Partial visits.** Each of NEON's 57 visits marked `partial` has a reviewed verdict per channel from its
+  field remark (`scripts/curation/`); for example, the JERC and OSBS visits that skipped only ferns, palms,
+  cacti or yucca count in full for both woody channels.
+- **Repeated rows.** An earlier-dated row of the same plant in one visit, and an exact tree-form copy, stay
+  in the data and the exports but are skipped by every estimate.
+- **Disturbance.** 40 reviewed visit remarks carry a label (wildfire, prescribed burn, fire, hurricane,
+  flood, logging, mowing). A label explains; it never changes which plots count.
+- **Default channel.** A site opens in Tree DBH when trees are recorded in at least 5 of its latest
+  supported plots and in at least half of its supported tree plots.
+
 | Metric | Definition | Caveat |
 | --- | --- | --- |
-| Live plants | Live tagged trees ≥ 10 cm DBH (the protocol tree threshold), or live shrubs and saplings at any basal stem diameter, one count per plot + plant at its latest supported event. | Shows "–" when the channel has no supported plot. |
+| Live plants | Live tagged trees ≥ 10 cm DBH (the protocol tree threshold), or live shrubs and saplings at any basal stem diameter, one count per plot + plant at its latest supported event. A multi-bole tree counts once. | Shows "–" when the channel has no supported plot. |
 | Identified woody species | Distinct species-level names among those live plants. | Genus-only ("sp.") and ambiguous ("A/B") identifications are not counted. An observed count, not a richness estimate. |
 | Tallest, biggest | The tallest live plant and the largest live stem among records that pass the size screen. | A size out of line with the plant's own records is flagged in the data-quality scan and left out of these two headlines; it stays in every other summary. |
 | Measured contribution by species | Each species' equal-plot contribution to measured stem cross-section in the active channel: each supported plot counts once after its exact sampled area is applied. | Sampled contribution, not proof of ecological dominance. Detection and identification effort still affect what is represented. |
 | Measured cross-sectional area (m²/ha), stem density (stems/ha) | Computed per plot-event from its exact compatible sampled area (including 40 m² nested areas), then averaged across supported plots and shown as mean ± plot SE. | A summary of supported sampled plots, not a wall-to-wall inventory. Above-ground biomass is not estimated. |
-| Quadratic mean diameter | Stem-weighted: √(Σd² / number of stems). | |
-| Size classes | Live measured stems binned by a channel-compatible diameter. | Describes the observed size shape only; a snapshot cannot establish recruitment, regeneration or stand age. |
-| Annualized diameter change | Change between comparable supported events for the same plot + plant; the median and IQR are taken within a −2 to +5 cm/yr review screen. | DBH changes require an unchanged measurement point. Multi-stem basal records whose stems cannot be aligned are held, not forced into a rate. Decreases are kept and flagged; values outside the screen stay in the data. |
-| Annual cohort mortality | Descriptive compound annual rate from transitions between comparable events, each event reduced to any-live or all-dead, over each plant's observed interval. Its 95% interval is a delete-one-plot jackknife. | Lost and unknown fates are censored. No interval with fewer than three plots; no rate when no plot has two or more supported censuses. |
-| Status snapshot | Each plot + plant at its latest supported event: Live if any stem is live. | A point-in-time snapshot, not a rate. "Lost track / removed" is a data state, kept apart from Dead. |
+| Quadratic mean diameter | From the same plot means as area and density: √(40000 × area / (π × density)), so the three headline numbers agree. | |
+| Size classes | The mean over supported plots of each plot's stems per hectare in each diameter class, so the bars add up to the headline density. | Describes the observed size shape only; a snapshot cannot establish recruitment, regeneration or stand age. |
+| Annualized diameter change | Change between comparable supported events for the same plot + bole, at least 0.9 years apart; the median and IQR are taken within a −2 to +5 cm/yr review screen. | Printed only from 20 or more plants in 3 or more plots. A pair counts only when the measuring point did not move (NEON's code, or a height change of 5 cm or less). Multi-stem basal records whose stems cannot be aligned are held. Decreases are kept and flagged. |
+| Annual cohort mortality | Compound annual rate for plants live at their first comparable event, with time at risk ending at the first event where every observed row is in one of NEON's three dead states. Every printed rate has a 95% Korn-Graubard interval with plots as clusters. | Printed only from 5 or more plots and 30 or more plants; otherwise the banner says which limit it missed. "Lost", "Removed" and "No longer qualifies" are censored, never deaths. A cohort with no deaths shows its upper bound. |
+| Status snapshot | Each plot + plant at its latest supported event: Live if any stem is live, Dead only if every stem is in a dead state. A status-only row with no growth form takes the bole's last recorded form. | A point-in-time snapshot, not a rate. "Lost track / removed" is a data state, kept apart from Dead. |
 | Size vs growth line | A dashed descriptive line, drawn only when the screen passes (n ≥ 12, \|Spearman r\| ≥ 0.15, p < 0.05). | Passing the screen does not show that size caused the pattern. |
 | Data-quality flags | Verify-not-wrong checks: Live recorded after an all-dead event (high), a diameter jump over 5 cm/yr (high), a shrink steeper than 2 cm/yr (warn), a size out of line with the plant's records (warn), a moved measurement point (info). | Flags are for review; nothing is deleted. |
 | Network context | Bundled sites lined up by observed woody-species count. | Discovery context, not a biodiversity ranking: plots, stem records, years and detection effort differ by site. |
@@ -132,13 +155,16 @@ The full rules are in [docs/SCIENCE-CONTRACT.md](docs/SCIENCE-CONTRACT.md).
 All records come from NEON data product
 [DP1.10098.001, Vegetation structure](https://data.neonscience.org/data-products/DP1.10098.001), official
 release **RELEASE-2026** with provisional data excluded
-([DOI 10.48443/pypa-qf12](https://doi.org/10.48443/pypa-qf12)), pulled with `neonUtilities` 4.0.1.
+([DOI 10.48443/pypa-qf12](https://doi.org/10.48443/pypa-qf12)), pulled with `neonUtilities` 4.0.2.
 
 - 42 sites and 527,000 measurement rows, measured from 2014-01-30 to 2024-12-31.
 - Each site ships as `data/sites/<SITE>.rds` (plants, plot-event contexts, the published plot-opportunity
   rows, metadata and contract), with two national indexes for the place map and the search. The app reads
   only these files and makes no NEON request.
-- The bundles were built and promoted on 2026-07-20 (UTC, commit `800bd5e`) and have not changed since.
+- The bundles follow contract v3. They were built on 2026-10-26 by refresh run
+  [40360523712](https://github.com/tgilbert14/NEON-Vegetation-Structure-Explorer/actions/runs/40360523712)
+  from code `99fd0a2` and promoted unchanged in commit `9340869`. The NEON records are the same ones the
+  July build used (raw digest `e8d78dd7…3e29`).
   [docs/VEGETATION-SOURCE-RECEIPT.md](docs/VEGETATION-SOURCE-RECEIPT.md) records the checksums.
 - RELEASE-2026 has 4,365 measurement rows in 49 plot-events at 11 sites with no matching published
   plot-opportunity row. They stay visible and are held; no effort, date, area or zero is invented.
@@ -190,7 +216,8 @@ If you changed a file the app publishes, `node ci/manifest.mjs fix` updates its 
 - **Data changes.** New data reaches production only through a reviewed pull request: the owner labels it
   `build-vegetation-candidate`, the same workflow builds a candidate for that exact head, the validated
   artifact is promoted onto the branch as one change, `check` passes, and a person merges.
-  [DEPLOY.md](DEPLOY.md) has the steps.
+  [DEPLOY.md](DEPLOY.md) has the steps. Code and data change contract together: the app's runtime gate
+  holds every site view if the bundles carry a different contract id from the code.
 - **Checks.** Every pull request has to pass one workflow, `check` ([`ci/README.md`](ci/README.md)).
   It checks `manifest.json` in two parts: the file checksums against the files (fix with
   `node ci/manifest.mjs fix`), and the package names, versions and sources against what it installs
@@ -205,6 +232,8 @@ ui.R                      page layout: poster, place picker, tabs
 server.R                  outputs, downloads, QC inspector, search, compare
 R/veg_helpers.R           the measurement engine: channels, snapshots, per-hectare summaries, growth, mortality, QC
 R/size_plausibility.R     size screen shared with the bundle builder
+R/neon_issue_log.R        curated NEON issue-log notes shown beside the numbers they qualify
+R/build_receipt.R         the deployed file set and the build digest meta tag
 R/map_picker.R            national place map
 R/report_pdf.R            one-page PDF brief
 R/site_metadata.R         site code to name, state and domain
@@ -215,6 +244,7 @@ data/search_index.rds     network search index
 data/source/              source checksums and the data-quality audit
 data-sample/demo.rds      fallback demo bundle
 scripts/                  fetch, bundle, index, manifest and verification scripts; cover and browser checks
+scripts/curation/         reviewed partial-visit verdicts and disturbance labels the build reads
 docs/                     cover page (GitHub Pages), science contract, source receipt, build and test log
 assets/                   README screenshots
 manifest.json             Connect Cloud manifest, written by CI
