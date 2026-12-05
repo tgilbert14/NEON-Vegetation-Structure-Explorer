@@ -35,7 +35,8 @@ tagged tree's diameter, height & growth career, stand size-structure & basal are
   adding or removing a published file, run `node ci/manifest.mjs fix` and commit `manifest.json`; no R
   is needed. `check` compares package names, versions and sources with what it installs, and compares
   `data/search_index.rds` with a rebuild as R objects, not bytes. After a push to `main`, the `live`
-  workflow waits until Connect serves the commit's `www/` files and opens an issue if it does not.
+  workflow waits until Connect serves the commit (its `neon-app-revision` meta equals the md5 of
+  `manifest.json`, and its `www/` files match) and opens an issue if it does not.
 
 ## Release boundary (the science is on HOLD — from AGENTS.md)
 
