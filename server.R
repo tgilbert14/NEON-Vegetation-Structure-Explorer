@@ -457,7 +457,10 @@ server <- function(input, output, session) {
   # popup — the flagship front door. The load now comes from the popup's Explore
   # button (input$siteExplore), so the module no longer drives picked().
   local({
-    mapPickerServer("picker", site_table = site_table, radius_metric = "density_ha",
+    site_table$density_size <- density_size_within_channel(
+      ifelse(site_table$support_status == "supported_sampled_context", site_table$density_ha, NA),
+      site_table$primary_channel)
+    mapPickerServer("picker", site_table = site_table, radius_metric = "density_size",
       color_fn = function(st) ifelse(st$support_status != "supported_sampled_context", "#7b827d",
         ifelse(st$primary_channel %in% "shrub_sapling_basal", DDL$bark, DDL$navy)),
       dash_fn = function(st) ifelse(st$support_status != "supported_sampled_context", "2 4",
@@ -468,9 +471,10 @@ server <- function(input, output, session) {
           "<b>%s</b> · %s, %s<br><b>–</b> live plants · <b>–</b> species<br><b>No supported census; not zero.</b><br><span style='color:#2f8fc4;font-weight:700'>Tap for site details</span>",
           r$site, htmltools::htmlEscape(as.character(r$name %||% r$site)), htmltools::htmlEscape(as.character(r$state %||% ""))))
         sprintf(
-          "<b>%s</b> · %s, %s<br><b>%s</b> live stems per hectare (dot size)<br><b>%s</b> %s on %s plots · <b>%s</b> species<br>tallest %sm · widest %scm<br><span style='color:#2f8fc4;font-weight:700'>Tap for site options</span>",
+          "<b>%s</b> · %s, %s<br><b>%s</b> live stems per hectare (dot size, among %s sites)<br><b>%s</b> %s on %s plots · <b>%s</b> species<br>tallest %sm · widest %scm<br><span style='color:#2f8fc4;font-weight:700'>Tap for site options</span>",
           r$site, htmltools::htmlEscape(as.character(r$name %||% r$site)), htmltools::htmlEscape(as.character(r$state %||% "")),
-          fmt_count(r$density_ha), fmt_count(r$n_trees),
+          fmt_count(r$density_ha), if (identical(r$primary_channel, "shrub_sapling_basal")) "shrub" else "tree",
+          fmt_count(r$n_trees),
           if (identical(r$primary_channel, "shrub_sapling_basal")) "shrubs & saplings" else "trees",
           fmt_count(r$n_plots), fmt_count(r$n_species), fmt_num(r$tallest_m), fmt_num(r$biggest_diam_cm))
       },
@@ -479,7 +483,7 @@ server <- function(input, output, session) {
       legend_labels = c("Tree DBH · solid ring", "Shrub & sapling basal · dashed ring",
                         "Held / unknown · dotted ring"),
       legend_dashes = c("", "7 4", "2 4"),
-      legend_title = "Measurement view; dot size is live stems per hectare")
+      legend_title = "Dot size ranks stems per hectare among sites of the same kind")
   })
 
   # "Explore this site" (popup button OR About-modal footer button) -> load it.
@@ -552,7 +556,7 @@ server <- function(input, output, session) {
       tags$a(href = notes$source_url[i], target = "_blank", rel = "noopener", notes$source_label[i])))
     modalDialog(easyClose = TRUE, size = "l", footer = modalButton("Close"),
       title = tagList(bs_icon("calendar3"), sprintf(" How %s was sampled", site),
-                      tags$span(class = "dim sn-channel", paste0(" · ", sp$channel_label))),
+                      tags$span(class = "sn-channel", sp$channel_label)),
       div(class = "sampling-view",
         p(class = "dim", "Plot visits in this channel's records, by NEON field season. Supported visits pass NEON's sampling checks; each plot's latest supported visit feeds the stand values. Visits before March 2020 (in brackets) feed growth and mortality only. Held visits are unknown, not zero."),
         if (nrow(tab)) div(class = "sampling-table-wrap",

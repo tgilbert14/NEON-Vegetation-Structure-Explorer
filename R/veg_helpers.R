@@ -1911,3 +1911,21 @@ qc_report_frame <- function(q) {
   names(cols) <- dict$column
   as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
 }
+
+
+# Map dot size: a site's live stems per hectare placed within its own measurement channel.
+# Tree-channel density counts stems of 10 cm DBH and over; shrub-channel density counts stems of
+# any basal diameter, so the two are never ranked against each other. Returns a number whose
+# log1p runs 0 to 1 within each channel (the map picker sizes dots on log1p), NA where the site
+# has no supported density.
+density_size_within_channel <- function(density, channel) {
+  density <- suppressWarnings(as.numeric(density)); channel <- as.character(channel)
+  out <- rep(NA_real_, length(density))
+  for (ch in unique(channel[!is.na(channel)])) {
+    i <- which(channel == ch & is.finite(density))
+    if (!length(i)) next
+    l <- log1p(pmax(0, density[i])); rng <- range(l)
+    out[i] <- expm1(if (diff(rng) > 0) (l - rng[1]) / diff(rng) else rep(0.5, length(i)))
+  }
+  out
+}

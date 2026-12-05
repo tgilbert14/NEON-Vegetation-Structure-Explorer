@@ -118,7 +118,7 @@ ui <- bslib::page_fillable(
                        class = "btn-outline-dark"),
           actionLink("tourBtn", tagList(bs_icon("signpost-2"), " Quick tour")))),
       div(class = "splash-map-hint", bs_icon("hand-index-thumb"),
-        " Dot size reflects supported live plants. The map key separates solid tree-DBH rings, dashed shrub/sapling rings, and dotted grey held places. Held means unknown, not zero."),
+        " Dot size ranks live stems per hectare among sites of the same kind: trees with trees, shrubs with shrubs. Solid rings are tree sites, dashed rings shrub and sapling sites, dotted grey rings held places. Held means unknown, not zero."),
       mapPickerUI("picker", height = "500px", spinner = DDL$green),
       div(class = "select-panel select-panel-compact",
         div(class = "sp-field",

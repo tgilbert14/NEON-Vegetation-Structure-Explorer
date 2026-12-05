@@ -609,3 +609,12 @@ check(identical(veg_status_dead(c("Lost, presumed dead", "Standing dead", "Downe
       "dead is exactly Standing dead, Dead, broken bole or Downed; no substring or prefix match")
 
 cat("\nALL TESTS PASSED\n")
+
+
+# Map dots: density is ranked within the measurement channel, never across channels.
+local({
+  z <- density_size_within_channel(c(100, 1000, 5000, 50000, NA), c("tree", "tree", "shrub", "shrub", "tree"))
+  stopifnot(isTRUE(all.equal(log1p(z[1:4]), c(0, 1, 0, 1))), is.na(z[5]))
+  stopifnot(isTRUE(all.equal(density_size_within_channel(7, "tree"), expm1(0.5))))
+})
+cat("map dot size is ranked within the channel\n")
