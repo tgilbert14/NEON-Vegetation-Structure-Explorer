@@ -56,38 +56,8 @@ neon_sites <- tibble::tribble(
   "PUUM", "D20",  "Pu'u Maka'ala Natural Area Reserve",            "HI",   19.5530, -155.3173,  "Tropical montane wet forest on the windward slope of Mauna Loa, Hawai'i, with native ʻōhiʻa and hāpuʻu tree fern."
 )
 
-# full state name for grouping the picker
-state_names <- c(
-  AK = "Alaska", AL = "Alabama", AZ = "Arizona", CA = "California", CO = "Colorado",
-  FL = "Florida", GA = "Georgia", HI = "Hawai'i", KS = "Kansas", MA = "Massachusetts", MD = "Maryland",
-  MI = "Michigan", ND = "North Dakota", NH = "New Hampshire", NM = "New Mexico",
-  OK = "Oklahoma", PR = "Puerto Rico", TN = "Tennessee", TX = "Texas", UT = "Utah",
-  VA = "Virginia", WA = "Washington", WI = "Wisconsin", WY = "Wyoming"
-)
-
-# State -> full-name choices, for the first (state) dropdown
-state_choices <- function() {
-  st <- sort(unique(neon_sites$state))
-  setNames(st, sprintf("%s (%d %s)", state_names[st], table(neon_sites$state)[st],
-                       ifelse(table(neon_sites$state)[st] == 1, "site", "sites")))
-}
-
-# Sites within one state -> "JORN — Jornada Experimental Range" choices
-sites_in_state <- function(st) {
-  rows <- neon_sites[neon_sites$state == st, ]
-  rows <- rows[order(rows$name), ]
-  if (nrow(rows) == 0) return(character(0))
-  setNames(rows$site, sprintf("%s · %s", rows$site, rows$name))
-}
-
 site_bio <- function(code) {
   row <- neon_sites[neon_sites$site == code, ]
   if (nrow(row) == 0) return(NULL)
   row$bio[1]
-}
-
-site_label <- function(code) {
-  row <- neon_sites[neon_sites$site == code, ]
-  if (nrow(row) == 0) return(code)
-  sprintf("%s · %s, %s · NEON %s", row$name[1], row$site[1], row$state[1], row$domain[1])
 }

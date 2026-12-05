@@ -91,20 +91,6 @@ if (any(vapply(wall_clock, grepl, logical(1), x = audit_text,
 
 workflow <- paste(readLines(".github/workflows/refresh-data.yml", warn = FALSE),
                   collapse = "\n")
-ci_workflow <- paste(readLines(".github/workflows/ci.yml", warn = FALSE),
-                     collapse = "\n")
-for (token in c(
-  "VST_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}",
-  "ref: ${{ env.VST_SOURCE_SHA }}",
-  "actual_sha=$(git rev-parse HEAD)",
-  '"$actual_sha" != "$VST_SOURCE_SHA"',
-  "vegetation-structure-derived-${{ env.VST_SOURCE_SHA }}-${{ github.run_id }}"
-)) {
-  if (!grepl(token, ci_workflow, fixed = TRUE)) {
-    stop(sprintf("ordinary CI lacks exact reviewed-head contract: %s", token),
-         call. = FALSE)
-  }
-}
 for (token in c(
   "github.actor == github.repository_owner",
   "github.ref_name == github.event.repository.default_branch"

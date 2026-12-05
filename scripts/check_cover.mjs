@@ -41,18 +41,19 @@ requireText(/Tagged\.[\s\S]{0,120}Measured\.[\s\S]{0,120}Still changing\./i,
   "Living Poster hook is missing");
 requireText(/Follow real trees and shrubs through years of change\./i,
   "Living Poster promise is missing");
-if (/Editorial illustration—not a field photograph or data record\./i.test(html) ||
+if (/Editorial illustration\u2014not a field photograph or data record\./i.test(html) ||
     /<figcaption\b[^>]*class=["'][^"']*art-note/i.test(html) ||
     /\.art-note\b/.test(html)) {
   fail("Pages poster must omit redundant illustration-badge markup and CSS");
 }
-if (/Editorial illustration—not a field photograph or data record\./i.test(shinyUi) ||
+if (/Editorial illustration\u2014not a field photograph or data record\./i.test(shinyUi) ||
     /tags\$figcaption\s*\(/.test(shinyUi)) {
   fail("in-app poster must omit the redundant visible illustration badge");
 }
 requireText(/42 places/i, "cover must state its 42-place scope");
 requireText(/DP1\.10098\.001/i, "cover must identify the source data product");
-requireText(/Driver Cascade/i, "cover must identify the suite ambassador");
+requireText(/NEON Cross-Product Response Atlas/, "cover must name the suite hub as the NEON Cross-Product Response Atlas");
+if (/\u2014|&mdash;|&#8212;|&#x2014;/i.test(html)) fail("cover must not contain an em dash (character or entity)");
 requireText(/vegetation-living-poster-840\.webp\s+840w[^"']*vegetation-living-poster\.webp\s+1672w/i,
   "cover must offer compact and full responsive WebP art");
 requireText(/stand numbers describe the sampled plots/i,

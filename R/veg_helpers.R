@@ -439,7 +439,7 @@ stand_support_message <- function(st, plots = NULL, spec = SIZE_FOREST) {
       return(sprintf("Uses the latest supported census for %d plots (%d explicit sampled absences).", st$n_plots, st$n_absence %||% 0L))
     return(sprintf("Uses the latest supported census for %d plots; %d plots have no supported census and %d later attempts are held. %s",
       st$n_plots, st$n_excluded %||% 0L, st$n_later_held %||% 0L,
-      st$support_reason %||% "Reason unavailable."))
+      sub("([^.])$", "\\1.", st$support_reason %||% "Reason unavailable.")))
   }
   p <- .latest_opportunities(plots, spec)
   if (is.null(p) || !nrow(p)) return("Held: no event-level sampling-opportunity records are available.")
@@ -681,7 +681,7 @@ tree_qc_flags <- function(hist, spec = SIZE_FOREST, plots = NULL) {
     return(flags)
   }
   if (dplyr::n_distinct(h$eventID) < 2) {
-    add("info", "Measured in one event, so a longitudinal growth check does not apply."); return(flags)
+    add("info", "Only one supported event, so a longitudinal growth check does not apply."); return(flags)
   }
   st <- .chr(h$plantStatus); h$.live <- grepl("^Live", st); h$.dead <- grepl("Dead|Downed", st, ignore.case = TRUE)
   ev <- h %>% dplyr::group_by(.data$eventID) %>%

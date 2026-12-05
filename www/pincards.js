@@ -368,7 +368,7 @@
   function toastStart(msg) {
     if (typeof Swal === "undefined") return;
     Swal.fire({ toast: true, position: "top-end", title: msg, showConfirmButton: false,
-      allowOutsideClick: false, didOpen: function () { if (Swal.showLoading) Swal.showLoading(); } });
+      didOpen: function () { if (Swal.showLoading) Swal.showLoading(); } });
   }
   function toastDone(msg, isErr) {
     if (typeof Swal === "undefined") return;
@@ -418,7 +418,7 @@
           n.classList.contains("smt-pin-resize") || n.classList.contains("smt-snap-btn") ||
           n.classList.contains("smt-clear-btn"))); } })   // keep cards + leader lines; drop chrome buttons
         .then(function (url) { downloadUrl(url, name); toastDone("Saved ✓"); })
-        .catch(function () { toastDone("Render failed — try again", true); })
+        .catch(function () { toastDone("Render failed. Try again.", true); })
         .then(function () { cleanup(); saving = false; });
     }, 90);
   }
