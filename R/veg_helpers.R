@@ -586,6 +586,23 @@ held_plot_disclosure <- function(snap, plots, spec = SIZE_FOREST, site = NULL) {
   paste0(lead, why, ". Held plots are not zeros.")
 }
 
+# The density banner's one sentence on its plot base (the reasons plots are
+# held are in the "How this site was sampled" view, via held_plot_disclosure).
+held_plot_base_line <- function(snap, plots, spec = SIZE_FOREST, site = NULL) {
+  if (is.null(plots) || !nrow(plots) || !"plotID" %in% names(plots)) return("")
+  all_plots <- unique(stats::na.omit(.chr(plots$plotID)))
+  N <- length(all_plots); if (!N) return("")
+  per <- stand_by_plot(snap, plots, spec)
+  ok <- if (is.null(per)) character() else unique(.chr(per$plotID[per$supported %in% TRUE]))
+  K <- sum(all_plots %in% ok); held <- N - K
+  measure <- if (identical(spec$channel, "shrub_sapling_basal")) "Basal cover" else "Basal area"
+  who <- if (is.null(site) || is.na(site) || !nzchar(site)) "the site's" else sprintf("%s's", site)
+  if (held <= 0L) return(sprintf("%s is from all %d of %s plots.", measure, N, who))
+  if (K == 0L) return(sprintf("%s is from none of %s %d plots; held plots are not zeros.", measure, who, N))
+  sprintf("%s is from %d of %s %d plots; the other %d %s held, not zeros.", measure, K, who, N, held,
+          if (held == 1L) "is" else "are")
+}
+
 # Cacti, yuccas and ocotillos (C6) are measured in NEON's separate non-woody
 # table. One line names how many of the site's plots recorded each group at
 # their latest visit with a published sampling record.
@@ -669,11 +686,12 @@ size_class <- function(snap, plots = NULL, spec = SIZE_FOREST) {
 # (shrinkage = measurement error / bole damage) are flagged, not deleted. Uses
 # the paradigm's diameter (DBH for trees, basal for shrubs).
 # ---------------------------------------------------------------------------
-# Growth gates (hk, 2026-10-21): a median needs 20 comparable remeasured plants
-# in 3 plots (at n = 20 the median's distribution-free 95% interval is about
+# Growth gates (hk, 2026-10-21; plot floor raised to 5 on 2026-12-04 so growth
+# and mortality share one floor): a median needs 20 comparable remeasured plants
+# in 5 plots (at n = 20 the median's distribution-free 95% interval is about
 # as wide as the IQR); pairs under 0.9 years apart are excluded.
 VEG_GROWTH_MIN_PLANTS <- 20L
-VEG_GROWTH_MIN_PLOTS <- 3L
+VEG_GROWTH_MIN_PLOTS <- 5L
 VEG_GROWTH_MIN_YEARS <- 0.9
 VEG_GROWTH_SCREEN <- c(-2, 5)
 # Measurement-point tolerance (C2): a blank changedMeasurementLocation counts as
@@ -691,8 +709,8 @@ tree_growth <- function(trees, spec = SIZE_FOREST, plots = NULL) {
     all_channel$.plant_key <- .plant_key(all_channel)
     all_channel$.event_date <- .date_num(all_channel$date)
     status <- .chr(all_channel$plantStatus)
-    all_channel$.live_state <- grepl("^Live", status)
-    all_channel$.dead_state <- grepl("Dead|Downed", status, ignore.case = TRUE)
+    all_channel$.live_state <- veg_status_live(status)
+    all_channel$.dead_state <- veg_status_dead(status)
     sev <- all_channel %>% dplyr::group_by(.data$.plant_key, .data$eventID) %>%
       dplyr::summarise(date = as.Date(min(.data$.event_date), origin = "1970-01-01"),
                        live = any(.data$.live_state), dead = all(.data$.dead_state), .groups = "drop") %>%
@@ -835,7 +853,8 @@ tree_trajectory <- function(trees, id, col, plots = NULL) {
 # change inside the -2 to +5 cm/yr review screen (outside it is kept in the
 # data and counted, not summarised).
 growth_summary <- function(g, plots = NULL) {
-  empty <- list(status = "none", n_plants = 0L, n_plots = 0L, n_tower = 0L,
+  empty <- list(status = "none", n_plants = 0L, n_plots = 0L, n_tower = 0L, n_distributed = 0L,
+                plot_ids = character(), yr0 = NA_integer_, yr1 = NA_integer_,
                 median = NA_real_, q25 = NA_real_, q75 = NA_real_,
                 n_mh_excluded = 0L, n_offscreen = 0L, n_short_interval = 0L,
                 share_decrease = NA_real_)
@@ -854,6 +873,12 @@ growth_summary <- function(g, plots = NULL) {
   out$n_tower <- sum(ptype %in% "tower")
   out$n_mh_excluded <- sum(mh); out$n_short_interval <- sum(short & !mh)
   out$n_offscreen <- sum(usable & !on_screen)
+  out$n_distributed <- sum(ptype %in% "distributed")
+  out$plot_ids <- plots_in
+  if (nrow(clean) && all(c("date0", "date1") %in% names(clean))) {
+    out$yr0 <- suppressWarnings(as.integer(format(min(as.Date(clean$date0), na.rm = TRUE), "%Y")))
+    out$yr1 <- suppressWarnings(as.integer(format(max(as.Date(clean$date1), na.rm = TRUE), "%Y")))
+  }
   out$status <- if (out$n_plants >= VEG_GROWTH_MIN_PLANTS && out$n_plots >= VEG_GROWTH_MIN_PLOTS) "reported" else "insufficient"
   if (identical(out$status, "reported")) {
     out$median <- stats::median(clean$growth_cm_yr)
@@ -921,7 +946,7 @@ tree_qc_flags <- function(hist, spec = SIZE_FOREST, plots = NULL) {
   if (dplyr::n_distinct(h$eventID) < 2) {
     add("info", "Only one supported event, so a longitudinal growth check does not apply."); return(flags)
   }
-  st <- .chr(h$plantStatus); h$.live <- grepl("^Live", st); h$.dead <- grepl("Dead|Downed", st, ignore.case = TRUE)
+  st <- .chr(h$plantStatus); h$.live <- veg_status_live(st); h$.dead <- veg_status_dead(st)
   ev <- h %>% dplyr::group_by(.data$eventID) %>%
     dplyr::summarise(date = as.Date(min(.date_num(.data$date)), origin = "1970-01-01"),
                      live = any(.data$.live), dead = all(.data$.dead), .groups = "drop") %>%
@@ -1446,13 +1471,28 @@ status_summary <- function(snap, spec = SIZE_FOREST) {
 # Plant status, explicitly (hk, 2026-10-21). Dead means one of NEON's three
 # dead states; every "Lost, ...", "Removed" and "No longer qualifies" record is
 # a censored (unknown) fate, never a death.
-VEG_DEAD_STATUS <- c("standing dead", "dead, broken bole", "downed")
+# One exact-token map for every plantStatus value NEON publishes in
+# DP1.10098.001 (RELEASE-2026), matched after lower-casing and trimming. Never
+# match on a substring: "Lost, presumed dead" contains "dead" and is censored.
+# A value outside the map is "unknown" (treated as censored, never a death);
+# scripts/test_helpers.R fails when a bundle carries one.
+VEG_STATUS_MAP <- c(
+  "live" = "live", "live, broken bole" = "live", "live, disease damaged" = "live",
+  "live, insect damaged" = "live", "live, other damage" = "live", "live, physically damaged" = "live",
+  "standing dead" = "dead", "dead, broken bole" = "dead", "downed" = "dead",
+  "lost, burned" = "censored", "lost, fate unknown" = "censored", "lost, herbivory" = "censored",
+  "lost, presumed dead" = "censored", "lost, tag damaged" = "censored",
+  "removed" = "censored", "no longer qualifies" = "censored")
+VEG_DEAD_STATUS <- names(VEG_STATUS_MAP)[VEG_STATUS_MAP == "dead"]
 veg_status_state <- function(status) {
   s <- tolower(trimws(.chr(status)))
-  dead <- Reduce(`|`, lapply(VEG_DEAD_STATUS, function(x) startsWith(ifelse(is.na(s), "", s), x)))
-  ifelse(is.na(s) | !nzchar(s), NA_character_,
-         ifelse(grepl("^live", s), "live", ifelse(dead, "dead", "censored")))
+  out <- unname(VEG_STATUS_MAP[s])
+  out[is.na(out) & !is.na(s) & nzchar(s)] <- "unknown"
+  out[is.na(s) | !nzchar(s)] <- NA_character_
+  out
 }
+veg_status_dead <- function(status) veg_status_state(status) %in% "dead"
+veg_status_live <- function(status) veg_status_state(status) %in% "live"
 # Mortality gates (hk): a rate needs at least 5 plot clusters (NEON's annual
 # tower subset is 5 plots) and 30 trackable plants (one death then moves the
 # rate by about 1%/yr over 3 years).
@@ -1537,6 +1577,7 @@ stand_mortality <- function(trees, spec = SIZE_FOREST, plots = NULL) {
        hi = if (is.finite(hi)) round(hi, 2) else NA_real_,
        n0 = n0, deaths = D, n_plots = K,
        n_tower = sum(ptype %in% "tower"), n_distributed = sum(ptype %in% "distributed"),
+       plot_ids = plots_in,
        t_yrs = round(tbar, 1),
        yr0 = as.integer(format(min(coh$d0), "%Y")), yr1 = as.integer(format(max(coh$d1), "%Y")),
        deff = if (is.finite(deff)) round(deff, 2) else NA_real_,
@@ -1621,6 +1662,39 @@ mortality_unavailable_reason <- function(trees, spec = SIZE_FOREST, plots = NULL
          .pre2020_sentence(ctx))
 }
 
+# What a change estimate rests on (growth and mortality share it): the plot
+# count, whether those plots are NEON's annual tower subset, tower plots or a
+# mix, and the first to last census year. NEON remeasures 5 tower plots a year
+# at most sites and every plot about every 5 years (issue 86204), so a rate
+# from the annual subset describes those plots, not the site.
+VEG_ANNUAL_EVENT_TYPES <- c("towerSubset", "distributedAndTowerSubset")
+change_plot_base <- function(plot_ids, plots = NULL, yr0 = NA, yr1 = NA,
+                             n_plots = NA, n_tower = NA, n_distributed = NA) {
+  ids <- unique(stats::na.omit(.chr(plot_ids)))
+  k <- length(ids)
+  p <- if (is.null(plots)) NULL else as.data.frame(plots)
+  annual <- FALSE
+  if (k && !is.null(p) && all(c("plotID", "plotType") %in% names(p))) {
+    ptype <- tolower(.chr(p$plotType[match(ids, p$plotID)]))
+    t <- sum(ptype %in% "tower"); d <- sum(ptype %in% "distributed")
+    annual_ids <- if ("eventType" %in% names(p))
+      unique(.chr(p$plotID[.chr(p$eventType) %in% VEG_ANNUAL_EVENT_TYPES])) else character()
+    annual <- all(ids %in% annual_ids)
+  } else {
+    # No plot table: fall back to the counts the estimator returned.
+    if (!k) k <- suppressWarnings(as.integer(n_plots))
+    t <- suppressWarnings(as.integer(n_tower)); d <- suppressWarnings(as.integer(n_distributed))
+  }
+  if (is.na(k) || k <= 0L) return("")
+  kind <- if (is.na(t) || is.na(d) || t + d != k) "" else
+    if (d == 0L && t == k && annual) " (all in NEON's annual tower subset)" else
+    if (d == 0L && t == k) " (all tower plots)" else
+    if (t == 0L && d == k) " (all distributed plots)" else
+    sprintf(" (%d tower, %d distributed)", t, d)
+  span <- if (is.na(yr0) || is.na(yr1)) "" else if (yr0 == yr1) sprintf(", %d", yr0) else sprintf(", %d to %d", yr0, yr1)
+  sprintf("%d %s%s%s", k, .plural(k, "plot"), kind, span)
+}
+
 # Number formatting for helper-built copy (mirrors server.R fmt_num/fmt_count).
 .vh_num <- function(x, digits = 1) {
   x <- suppressWarnings(as.numeric(x))
@@ -1639,38 +1713,42 @@ mortality_text <- function(mr, trees = NULL, spec = SIZE_FOREST, plots = NULL, s
   if (is.null(mr)) return(list(status = "none", text = mortality_unavailable_reason(trees, spec, plots, site)))
   ctx <- mortality_context(plots, spec)
   pl <- function(n, one, many = paste0(one, "s")) sprintf("%s %s", .vh_count(n), .plural(n, one, many))
-  window <- if (is.na(mr$yr0 %||% NA)) "" else if (mr$yr0 == mr$yr1) sprintf(", %d", mr$yr0) else sprintf(", %d-%d", mr$yr0, mr$yr1)
-  tower <- if (isTRUE(mr$n_distributed == 0L && mr$n_tower > 0L)) ", all tower plots" else ""
+  base <- change_plot_base(mr$plot_ids %||% character(), plots, mr$yr0 %||% NA, mr$yr1 %||% NA,
+                           mr$n_plots, mr$n_tower, mr$n_distributed)
+  if (!nzchar(base)) base <- pl(mr$n_plots, "plot")
   text <- switch(mr$status,
-    insufficient_clusters = sprintf("Annual mortality is not reported: %s in %s (%d died), too few plot clusters for a rate (needs %d).",
-      pl(mr$n0, "trackable plant"), pl(mr$n_plots, "plot"), mr$deaths, VEG_MORT_MIN_PLOTS),
-    insufficient_plants = sprintf("Annual mortality is not reported: %s in %s (%d died), too few trackable plants for a rate (needs %d).",
-      pl(mr$n0, "trackable plant"), pl(mr$n_plots, "plot"), mr$deaths, VEG_MORT_MIN_N0),
-    if (mr$deaths > 0) sprintf("Annual mortality about %s%%/yr (95%% interval %s to %s): %s of %s died over a mean %s years in %s%s%s.",
+    insufficient_clusters = sprintf("Annual mortality is not reported: %s on %s (%d died), too few plots for a rate (needs %d).",
+      pl(mr$n0, "trackable plant"), base, mr$deaths, VEG_MORT_MIN_PLOTS),
+    insufficient_plants = sprintf("Annual mortality is not reported: %s on %s (%d died), too few trackable plants for a rate (needs %d).",
+      pl(mr$n0, "trackable plant"), base, mr$deaths, VEG_MORT_MIN_N0),
+    if (mr$deaths > 0) sprintf("Annual mortality about %s%%/yr (95%% interval %s to %s): %s of %s died over a mean %s years on %s.",
       .vh_num(mr$rate_pct, 2), .vh_num(mr$lo, 2), .vh_num(mr$hi, 2), .vh_count(mr$deaths), pl(mr$n0, "trackable plant"),
-      .vh_num(mr$t_yrs, 1), pl(mr$n_plots, "plot"), window, tower)
-    else sprintf("No deaths among %s in %s over a mean %s years%s%s; 95%% upper bound %s%%/yr.",
-      pl(mr$n0, "trackable plant"), pl(mr$n_plots, "plot"), .vh_num(mr$t_yrs, 1), window, tower, .vh_num(mr$hi, 2)))
+      .vh_num(mr$t_yrs, 1), base)
+    else sprintf("No deaths among %s over a mean %s years on %s; 95%% upper bound %s%%/yr.",
+      pl(mr$n0, "trackable plant"), .vh_num(mr$t_yrs, 1), base, .vh_num(mr$hi, 2)))
   list(status = mr$status,
        text = paste0(text, " Lost and unknown fates are censored.", .pre2020_sentence(ctx)))
 }
 
 # The growth banner sentence for a growth_summary() result (hk copy).
-growth_text <- function(gs, spec = SIZE_FOREST) {
+growth_text <- function(gs, spec = SIZE_FOREST, plots = NULL) {
   if (is.null(gs) || identical(gs$status, "none")) return(NULL)
   pl <- function(n, one, many = paste0(one, "s")) sprintf("%s %s", .vh_count(n), .plural(n, one, many))
   extra <- paste0(
     if (gs$n_mh_excluded > 0) sprintf(" %s with a changed measurement point %s excluded.", pl(gs$n_mh_excluded, "pair"), if (gs$n_mh_excluded == 1) "is" else "are") else "",
     if (gs$n_short_interval > 0) sprintf(" %s remeasured under 0.9 years apart %s excluded.", pl(gs$n_short_interval, "pair"), if (gs$n_short_interval == 1) "is" else "are") else "",
     if (gs$n_offscreen > 0) sprintf(" %s outside the -2 to +5 cm/yr review screen %s kept in the data but not summarised.", pl(gs$n_offscreen, "change"), if (gs$n_offscreen == 1) "is" else "are") else "")
+  base <- change_plot_base(gs$plot_ids %||% character(), plots, gs$yr0 %||% NA, gs$yr1 %||% NA,
+                           gs$n_plots, gs$n_tower, gs$n_distributed)
+  if (!nzchar(base)) base <- pl(gs$n_plots, "plot")
   if (!identical(gs$status, "reported")) {
-    return(paste0(sprintf("%s comparable remeasured %s in %s: too few for a summary (needs %d in %d plots).",
-      .vh_count(gs$n_plants), if (gs$n_plants == 1) spec$noun else spec$nouns, pl(gs$n_plots, "plot"),
+    return(paste0(sprintf("%s comparable remeasured %s on %s: too few for a summary (needs %d on %d plots).",
+      .vh_count(gs$n_plants), if (gs$n_plants == 1) spec$noun else spec$nouns, base,
       VEG_GROWTH_MIN_PLANTS, VEG_GROWTH_MIN_PLOTS), extra))
   }
-  paste0(sprintf("Median annualized %s change %s cm/yr (IQR %s to %s) across %s comparable remeasured %s in %s. About %d%% decreased between censuses; decreases can reflect biology, damage or measurement differences, so they are kept and flagged.",
+  paste0(sprintf("Median annualized %s change %s cm/yr (IQR %s to %s) across %s comparable remeasured %s on %s. About %d%% decreased between censuses; decreases can reflect biology, damage or measurement differences, so they are kept and flagged.",
     spec$size_lab, .vh_num(gs$median, 2), .vh_num(gs$q25, 2), .vh_num(gs$q75, 2),
-    .vh_count(gs$n_plants), spec$nouns, pl(gs$n_plots, "plot"), round(100 * gs$share_decrease)), extra)
+    .vh_count(gs$n_plants), spec$nouns, base, round(100 * gs$share_decrease)), extra)
 }
 
 # Rows that fail the shared size screen in this channel's growth forms, shaped
@@ -1741,8 +1819,8 @@ tree_qc_site <- function(trees, spec = SIZE_FOREST, plots = NULL) {
   if (!is.null(d) && "permanent" %in% names(d)) d <- d[d$permanent %in% TRUE, , drop = FALSE]
   if (!is.null(d) && nrow(d)) {
     d$.plant_key <- .plant_key(d); d$.event_date <- .date_num(d$date)
-    d$.live <- grepl("^Live", d$plantStatus)
-    d$.dead <- grepl("Dead|Downed", d$plantStatus, ignore.case = TRUE)
+    d$.live <- veg_status_live(d$plantStatus)
+    d$.dead <- veg_status_dead(d$plantStatus)
     pd <- d %>% dplyr::group_by(.data$plotID, .data$individualID, .data$.plant_key, .data$eventID) %>%
       dplyr::summarise(date = as.Date(min(.data$.event_date), origin = "1970-01-01"),
         scientificName = .first_known(.data$scientificName),

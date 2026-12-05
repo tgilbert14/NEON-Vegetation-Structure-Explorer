@@ -6,6 +6,7 @@
 # ===========================================================================
 suppressWarnings(suppressMessages({ library(dplyr); library(tidyr) }))
 source("R/veg_helpers.R")
+source("R/sampling_notes.R")
 
 check <- function(cond, msg) { if (!isTRUE(cond)) stop("FAIL: ", msg); cat("  ok -", msg, "\n") }
 
@@ -48,7 +49,7 @@ cat("\n################  REGRESSION: status_summary form-scoping  ##############
 syn <- data.frame(
   individualID = c("t1", "t2", "s1", "s2", "x1", "d1"),
   growthForm   = c("single bole tree", "small tree", "single shrub", "small shrub", NA, "single bole tree"),
-  plantStatus  = c("Live", "Live", "Live", "Live", "Live", "Standing dead 5"),
+  plantStatus  = c("Live", "Live", "Live", "Live", "Live", "Standing dead"),
   stringsAsFactors = FALSE)
 
 check(!is.null(SIZE_FOREST$forms) && length(SIZE_FOREST$forms) > 0, "SIZE_FOREST$forms is defined")
@@ -264,17 +265,17 @@ cat("\n################  REGRESSION: hk statistics gates  ################\n")
 mr_rep <- list(status = "reported", rate_pct = 1.9, lo = 0.5, hi = 3.9, n0 = 160L, deaths = 12L, n_plots = 5L,
                n_tower = 5L, n_distributed = 0L, t_yrs = 3.1, yr0 = 2020L, yr1 = 2023L)
 txt <- mortality_text(mr_rep, NULL, SIZE_FOREST, NULL, "GUAN")$text
-check(grepl("Annual mortality about 1.90%/yr \\(95% interval 0.50 to 3.90\\): 12 of 160 trackable plants died over a mean 3.1 years in 5 plots, 2020-2023, all tower plots\\.", txt),
+check(grepl("Annual mortality about 1.90%/yr \\(95% interval 0.50 to 3.90\\): 12 of 160 trackable plants died over a mean 3.1 years on 5 plots \\(all tower plots\\), 2020 to 2023\\.", txt),
       "a reported rate names its interval, cohort, plot count, window and tower-only design")
 txt0 <- mortality_text(modifyList(mr_rep, list(deaths = 0L, rate_pct = 0, lo = 0, hi = 1.1, n_tower = 2L, n_distributed = 3L)),
                        NULL, SIZE_FOREST, NULL, "X")$text
-check(grepl("No deaths among 160 trackable plants in 5 plots over a mean 3.1 years, 2020-2023; 95% upper bound 1.10%/yr\\.", txt0),
+check(grepl("No deaths among 160 trackable plants over a mean 3.1 years on 5 plots \\(2 tower, 3 distributed\\), 2020 to 2023; 95% upper bound 1.10%/yr\\.", txt0),
       "a cohort with no deaths reports its upper bound, not a zero rate")
 txtk <- mortality_text(modifyList(mr_rep, list(status = "insufficient_clusters", n_plots = 2L, deaths = 3L)), NULL, SIZE_FOREST, NULL, "X")$text
-check(grepl("Annual mortality is not reported: 160 trackable plants in 2 plots \\(3 died\\), too few plot clusters for a rate \\(needs 5\\)\\.", txtk),
+check(grepl("Annual mortality is not reported: 160 trackable plants on 2 plots, 2020 to 2023 \\(3 died\\), too few plots for a rate \\(needs 5\\)\\.", txtk),
       "fewer than 5 plot clusters withholds the rate and says why")
 txtn <- mortality_text(modifyList(mr_rep, list(status = "insufficient_plants", n0 = 12L, deaths = 1L)), NULL, SIZE_FOREST, NULL, "X")$text
-check(grepl("12 trackable plants in 5 plots \\(1 died\\), too few trackable plants for a rate \\(needs 30\\)\\.", txtn),
+check(grepl("12 trackable plants on 5 plots \\(all tower plots\\), 2020 to 2023 \\(1 died\\), too few trackable plants for a rate \\(needs 30\\)\\.", txtn),
       "fewer than 30 trackable plants withholds the rate and says why")
 
 # synthetic cohort: 6 tower plots x 6 permanent trees, censuses 2020 and 2023
@@ -318,17 +319,19 @@ check(identical(veg_status_state(c("Live, broken bole", "Lost, presumed dead", "
 # growth gate
 gfx <- function(n, plots) data.frame(plotID = rep_len(plots, n), individualID = paste0("G", seq_len(n)),
   growth_cm_yr = seq(0.1, 0.5, length.out = n), mh_change = FALSE, short_interval = FALSE, stringsAsFactors = FALSE)
-gs <- growth_summary(gfx(25, c("A", "B", "C")))
-check(identical(gs$status, "reported") && gs$n_plants == 25L && gs$n_plots == 3L,
-      "25 comparable plants in 3 plots report a median")
-check(identical(growth_summary(gfx(19, c("A", "B", "C")))$status, "insufficient") &&
-        identical(growth_summary(gfx(30, c("A", "B")))$status, "insufficient"),
-      "fewer than 20 plants or fewer than 3 plots withhold the median")
-gx <- gfx(25, c("A", "B", "C")); gx$short_interval[1:3] <- TRUE; gx$mh_change[4] <- TRUE; gx$growth_cm_yr[5] <- 7
+five <- c("A", "B", "C", "D", "E")
+gs <- growth_summary(gfx(25, five))
+check(identical(gs$status, "reported") && gs$n_plants == 25L && gs$n_plots == 5L,
+      "25 comparable plants in 5 plots report a median")
+check(identical(growth_summary(gfx(19, five))$status, "insufficient") &&
+        identical(growth_summary(gfx(30, c("A", "B", "C", "D")))$status, "insufficient"),
+      "fewer than 20 plants or fewer than 5 plots withhold the median (growth and mortality share one plot floor)")
+check(identical(VEG_GROWTH_MIN_PLOTS, VEG_MORT_MIN_PLOTS), "growth and mortality share one plot floor")
+gx <- gfx(25, five); gx$short_interval[1:3] <- TRUE; gx$mh_change[4] <- TRUE; gx$growth_cm_yr[5] <- 7
 gsx <- growth_summary(gx)
 check(gsx$n_plants == 20L && gsx$n_short_interval == 3L && gsx$n_mh_excluded == 1L && gsx$n_offscreen == 1L,
       "short intervals, moved measurement points and off-screen changes are excluded and counted")
-check(grepl("too few for a summary \\(needs 20 in 3 plots\\)", growth_text(growth_summary(gfx(8, c("A", "B"))), SIZE_FOREST)),
+check(grepl("too few for a summary \\(needs 20 on 5 plots\\)", growth_text(growth_summary(gfx(8, c("A", "B"))), SIZE_FOREST)),
       "the withheld growth note says what is missing")
 
 # size classes sum to the headline density; QMD comes from the plot means
@@ -498,5 +501,111 @@ dead_rule_plots <- data.frame(plotID = "P1", eventID = c("e1", "e2"), date = as.
 dead_rule <- stand_mortality(dead_rule_trees, SIZE_FOREST, dead_rule_plots)
 check(identical(as.integer(dead_rule$deaths), 1L),
       "a plant-event with a dead row and a No longer qualifies row is censored, not a death")
+
+# ---------------------------------------------------------------------------
+# REGRESSION (effort pass, 2026-12-04): sampling notes, the density banner's
+# plot base, the shared plot floor, the change plot base, and the exact-token
+# plantStatus map, each on real bundled sites.
+# ---------------------------------------------------------------------------
+cat("\n################  REGRESSION: sampling effort  ################\n")
+bundled <- sub("\\.rds$", "", list.files("data/sites", pattern = "\\.rds$"))
+sn <- SAMPLING_NOTES
+check(all(c("site", "start", "end", "kind", "label", "text", "source_label", "source_url") %in% names(sn)),
+      "SAMPLING_NOTES has the shared columns")
+check(all(sn$site %in% c("all", bundled)), "every note names a bundled site or all")
+check(all(sn$kind %in% c("design", "gap", "site", "method")), "every note has a known kind")
+check(all(nchar(sn$label) <= 40), "every note label is at most 40 characters")
+check(all(lengths(strsplit(sn$text, "\\s+")) <= 30), "every note is at most 30 words")
+check(!any(grepl("\u2014", c(sn$label, sn$text))), "no em dashes in the notes")
+check(all(nzchar(sn$source_label) & grepl("^https://", sn$source_url)), "every note names its source")
+check(all(is.na(sn$end) | sn$end >= sn$start), "no note ends before it starts")
+soap_notes <- sampling_notes_for("SOAP")
+check(any(soap_notes$site == "SOAP" & grepl("Creek Fire", soap_notes$text)) && any(soap_notes$site == "all"),
+      "SOAP's notes carry its own fire note and the network-wide notes")
+check(!any(sampling_notes_for("HARV")$site == "SOAP"), "a site does not inherit another site's notes")
+
+# Plot visits by year, measured from the bundle (HARV: 25 in 2023, 5 in 2024).
+harv <- readRDS("data/sites/HARV.rds")
+ht <- sampling_effort_table(harv$plots, SIZE_FOREST)
+check(identical(ht$tower[ht$year == 2021], 5L) && identical(ht$distributed[ht$year == 2021], 0L) &&
+        identical(ht$tower[ht$year == 2023] + ht$distributed[ht$year == 2023], 25L),
+      "HARV visits: the 5-plot annual tower subset in 2021, a full remeasure of 25 in 2023")
+soap_t <- sampling_effort_table(readRDS("data/sites/SOAP.rds")$plots, SIZE_FOREST)
+check(identical(soap_t$tower[soap_t$year == 2021], 10L) && identical(soap_t$supported[soap_t$year == 2021], 0L),
+      "SOAP's 10 tower visits in the 2021 season (after the Creek Fire) are all held")
+check(identical(ht$change_only[ht$year == 2015], 31L) && identical(ht$supported[ht$year == 2015], 31L) &&
+        identical(ht$change_only[ht$year == 2021], 0L) && identical(ht$supported[ht$year == 2021], 5L),
+      "HARV 2015 visits are change-only (legacy schema); 2021's 5 are supported")
+hy <- table(sub("^.*_([0-9]{4})$", "\\1", harv$plots$eventID))
+check(identical(as.integer(ht$supported + ht$held), as.integer(hy[as.character(ht$year)])),
+      "every HARV visit is counted once, as supported or held")
+
+# What the stand values describe at the disturbance-note sites.
+for (dsite in list(list("SOAP", "2020-09-04"), list("JERC", "2018-10-11"), list("OSBS", "2017-09-11"))) {
+  b <- readRDS(file.path("data/sites", paste0(dsite[[1]], ".rds")))
+  for (spec in list(SIZE_FOREST, SIZE_SHRUB)) {
+    st <- stand_site(tree_snapshot(b$trees, b$plots, spec), b$plots, spec)
+    if (is.null(st)) next
+    d <- as.Date(st$per_plot$date[st$per_plot$supported %in% TRUE])
+    check(length(d) > 0 && all(d > as.Date(dsite[[2]])),
+          sprintf("%s %s stand values rest only on censuses after %s", dsite[[1]], spec$channel, dsite[[2]]))
+  }
+}
+soap <- readRDS("data/sites/SOAP.rds")
+soap_st <- stand_site(tree_snapshot(soap$trees, soap$plots, SIZE_FOREST), soap$plots, SIZE_FOREST)
+check(all(format(as.Date(soap_st$per_plot$date[soap_st$per_plot$supported %in% TRUE]), "%Y") == "2023"),
+      "every SOAP tree plot behind the stand values was measured in 2023 (post-fire)")
+
+soap_mr <- stand_mortality(soap$trees, SIZE_FOREST, soap$plots)
+check(soap_mr$yr0 <= 2019L && soap_mr$yr1 >= 2021L && soap_mr$n_distributed == 0L,
+      "SOAP tree mortality runs across the September 2020 fire on tower plots, as its note says")
+
+# The density banner's one sentence on its plot base.
+stei <- readRDS("data/sites/STEI.rds")
+stei_snap <- tree_snapshot(stei$trees, stei$plots, SIZE_FOREST)
+check(identical(held_plot_base_line(stei_snap, stei$plots, SIZE_FOREST, "STEI"),
+                "Basal area is from 17 of STEI's 38 plots; the other 21 are held, not zeros."),
+      "STEI's density banner names its plot base in one sentence")
+check(identical(held_plot_base_line(NULL, held_fx(rep("sampled_absence", 4)), SIZE_SHRUB, "SRER"),
+                "Basal cover is from all 4 of SRER's plots."),
+      "no held plots: the plot base says all")
+
+# Growth and mortality share one plot floor: KONZ tree growth (22 plants on 4
+# plots) was printed under the old 3-plot floor and is withheld now.
+konz <- readRDS("data/sites/KONZ.rds")
+konz_gs <- growth_summary(tree_growth(konz$trees, SIZE_FOREST, konz$plots), konz$plots)
+check(identical(konz_gs$status, "insufficient") && konz_gs$n_plots == 4L && konz_gs$n_plants == 22L,
+      "KONZ tree growth (22 plants, 4 plots) is withheld by the 5-plot floor")
+check(grepl("on 4 plots .*too few for a summary \\(needs 20 on 5 plots\\)", growth_text(konz_gs, SIZE_FOREST, konz$plots)),
+      "the withheld KONZ growth note names its plot base and the floor")
+
+# Growth and mortality banners state their plot base and span.
+harv_gs <- growth_summary(tree_growth(harv$trees, SIZE_FOREST, harv$plots), harv$plots)
+harv_gt <- growth_text(harv_gs, SIZE_FOREST, harv$plots)
+check(grepl("on 40 plots \\([0-9]+ tower, [0-9]+ distributed\\), 20[0-9]{2} to 20[0-9]{2}\\.", harv_gt),
+      "HARV growth names its plots, tower and distributed, and the census span")
+harv_mt <- mortality_text(stand_mortality(harv$trees, SIZE_FOREST, harv$plots), harv$trees, SIZE_FOREST, harv$plots, "HARV")$text
+check(grepl("on 40 plots \\([0-9]+ tower, [0-9]+ distributed\\), 20[0-9]{2} to 20[0-9]{2}\\.", harv_mt),
+      "HARV mortality names its plots, tower and distributed, and the census span")
+check(identical(change_plot_base(c("P1", "P2"), data.frame(plotID = c("P1", "P2", "P1"), plotType = "tower",
+                  eventType = c("towerSubset", "towerSubset", "allTowerPlots")), 2021L, 2024L),
+                "2 plots (all in NEON's annual tower subset), 2021 to 2024"),
+      "plots all in NEON's annual tower subset are named as such")
+
+# One exact-token plantStatus map: every value in every bundle is mapped, and
+# "Lost, presumed dead" is never a death (it was, through grepl("Dead|Downed")).
+all_status <- unique(unlist(lapply(bundled, function(s) readRDS(file.path("data/sites", paste0(s, ".rds")))$trees$plantStatus)))
+all_status <- all_status[!is.na(all_status)]
+check(!any(veg_status_state(all_status) %in% "unknown"),
+      sprintf("every published plantStatus (%d values) is in the exact-token map", length(all_status)))
+# TEAK trees: two plants recorded "Lost, presumed dead" and later Live were
+# dropped from growth as resurrections under grepl("Dead|Downed"); 174 -> 176.
+teak <- readRDS("data/sites/TEAK.rds")
+teak_gs <- growth_summary(tree_growth(teak$trees, SIZE_FOREST, teak$plots), teak$plots)
+check(identical(teak_gs$n_plants, 176L) && isTRUE(all.equal(round(teak_gs$median, 4), 0.2762)),
+      "TEAK tree growth keeps the 2 plants a substring match called dead (176 plants, median 0.2762 cm/yr)")
+check(identical(veg_status_dead(c("Lost, presumed dead", "Standing dead", "Downed", "Dead, broken bole", "Standing dead 5")),
+                c(FALSE, TRUE, TRUE, TRUE, FALSE)),
+      "dead is exactly Standing dead, Dead, broken bole or Downed; no substring or prefix match")
 
 cat("\nALL TESTS PASSED\n")

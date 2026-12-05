@@ -69,7 +69,7 @@ v3 changes the rules below. Every other rule in this contract is unchanged.
    the compare highlight follow the rules in "Snapshot and sampled-plot
    estimator" and "Change and status" below: explicit dead states, time at risk
    to the first all-dead census, a 5-plot and 30-plant gate with a
-   Korn-Graubard interval on every printed rate, a 20-plant and 3-plot gate for
+   Korn-Graubard interval on every printed rate, a 20-plant and 5-plot gate (3 plots until 2026-12-04) for
    growth medians, equal-plot size classes that sum to the headline density,
    QMD from the plot means, and a Welch test for the compare highlight.
 6. **QC evidence and NEON issue log.** QC rows carry the dates and values that
@@ -192,6 +192,43 @@ and exact-head run `29723718100` are green. PR #8 merged as `d566b30`; main CI
 `29724062900`, Pages `29724062095`, and Connect #59 published that exact runtime.
 The final repeated-click, reset, science-state, responsive, browser-log, and
 fresh-worker-log receipts passed.
+
+### Sampling-effort disclosure (2026-12-04, runtime only)
+
+No bundle, index, support state or estimator formula changed. What changed:
+
+1. **One plot floor.** A growth median needs 20 comparable plants on at least
+   5 plots, the mortality floor. KONZ tree growth (22 plants, 4 plots) is now
+   withheld; no default-channel growth headline is withheld by it.
+2. **Plot base on change.** The growth and mortality banners name their plot
+   count, whether the plots are NEON's annual tower subset, all tower plots or a
+   tower/distributed mix, and the first to last census year (`change_plot_base`).
+3. **Exact plantStatus tokens.** `VEG_STATUS_MAP` lists every published value;
+   the growth resurrection screen and the two QC resurrection checks used
+   `grepl("Dead|Downed")`, which counted "Lost, presumed dead" as dead, so a
+   plant recorded "Lost, presumed dead" and later Live was dropped from growth
+   as a resurrection. Default-channel growth moves at TEAK (174 to 176 plants,
+   median 0.278 to 0.276 cm/yr), DELA (913 to 914, 0.303 to 0.302) and KONZ
+   shrubs (434 to 435, median unchanged); resurrection QC counts fall at 14
+   site-channels. Mortality and the status snapshot already used the
+   explicit states and do not move.
+4. **How this site was sampled.** `R/sampling_notes.R` holds `SAMPLING_NOTES`
+   (dated design changes, gaps and disturbances, each from NEON's change log or
+   NEON's own plot remarks) and `sampling_effort_table()` (plot visits per
+   field-season year from the eventID: tower, distributed, supported, the
+   pre-March-2020 change-only subset, held). One view in the app, page 2 of the
+   PDF, and `sampling_notes.csv` / `sampling_effort_by_year.csv` in the zip read
+   them. The density banner keeps one sentence on its plot base; why plots are
+   held moved into the view.
+5. **What the stand describes.** SOAP's stand values rest only on 2023 tower
+   plots, after the September 2020 Creek Fire; JERC's and OSBS's rest only on
+   censuses after Hurricanes Michael (October 2018) and Irma (September 2017),
+   as NEON's plot remarks record. Each carries a note; `scripts/test_helpers.R`
+   checks the dates against the bundle.
+6. **Raw counts carry their base.** Live plants name their plot count, the
+   tallest and biggest their measured-stem count, map dot size is the site
+   index `density_ha` (live stems per hectare) and the network chart compares
+   only sites with the same default channel, each labelled with its plot count.
 
 ## Identity and support
 
@@ -318,7 +355,8 @@ events. Tree events use equivalent diameter `sqrt(sum(d²))`; annual change is
 the first-to-last difference divided by elapsed days/365.25. A changed point of
 measurement is flagged and excluded from displayed growth summaries, as are
 pairs remeasured less than 0.9 years apart (kept for QC). A growth median is
-printed only from at least 20 comparable plants in at least 3 plots; otherwise
+printed only from at least 20 comparable plants in at least 5 plots (raised from 3 on
+2026-12-04 so growth and mortality share one plot floor); otherwise
 the app says how many plants and plots it has. Multi-stem
 basal trajectories are withheld because `tempStemID` is not stable enough across
 years to align shrub/sapling stems. Dead-to-live “resurrections” are held from
@@ -332,7 +370,8 @@ another measurement-height field.
 
 Status is reduced once per composite plant and event: any live stem means Live;
 all observed stems in one of NEON's three dead states ("Standing dead", "Dead,
-broken bole", "Downed") means Dead; every "Lost, ..." state (including "Lost,
+broken bole", "Downed", matched exactly through one token map, `VEG_STATUS_MAP`,
+never by substring) means Dead; every "Lost, ..." state (including "Lost,
 presumed dead"), "Removed" and "No longer qualifies" is a censored fate, never
 a death. The compound mortality cohort starts live, requires at least two known
 events, censors after the first censored event, ends time at risk at the first
