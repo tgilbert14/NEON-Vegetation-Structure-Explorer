@@ -1169,7 +1169,10 @@ server <- function(input, output, session) {
       cap_tbl,
       p(class = "qc-cap-note", style = "margin-top:8px", bs_icon("info-circle"),
         sprintf(" A flag means “verify against the field record”, not “wrong”. %s are remeasured every few years, so gaps are normal.", SZ$Nouns)))
-    tcstat <- function(v, l) div(class = "tc-stat", div(class = "tc-stat-v", v), div(class = "tc-stat-l", l))
+    tcstat <- function(v, l) {
+      if (identical(l, "events") && isTRUE(v == 1)) l <- "event"   # "1 event", not "1 events"
+      div(class = "tc-stat", div(class = "tc-stat-v", v), div(class = "tc-stat-l", l))
+    }
     tcard <- div(class = "tradingcard-wrap",
       div(id = "treeCardNode", class = "trade-card", `data-short` = short_tree(id),
           style = sprintf("--rc:%s", tier_col),
@@ -1515,7 +1518,7 @@ server <- function(input, output, session) {
                          species = dplyr::first(.data$scientificName), .groups = "drop")
       b <- b[order(-b$events, -b$yrs), ]
       data.frame(id = plant_key_vec(b), tree = short_tree(b$individualID), species = b$species,
-                 value = b$events, unit = "events", stringsAsFactors = FALSE)
+                 value = b$events, unit = ifelse(b$events == 1L, "event", "events"), stringsAsFactors = FALSE)
     } else {
       col <- if (identical(metric, "tallest")) "height" else sp$col
       d <- size_screened(one, if (identical(metric, "tallest")) "height" else "diameter")
