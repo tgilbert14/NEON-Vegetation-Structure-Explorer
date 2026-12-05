@@ -4,7 +4,7 @@ The app has two public surfaces:
 
 - GitHub Pages serves the Living Poster from `docs/`.
 - Posit Connect Cloud serves the bundle-only Shiny app from `main` using the
-  validator-produced `manifest.json`.
+  committed `manifest.json`.
 
 Do not deploy legacy or locally hand-edited data, indexes, source receipts, or
 manifest bytes. Use the exact candidate/promotion workflow in
@@ -22,13 +22,16 @@ manifest bytes. Use the exact candidate/promotion workflow in
    `vegetation-release-candidate-<head_sha>-<run_id>`. The workflow has read-only
    repository permissions and cannot create a branch, open a PR, or push.
 4. Download that exact artifact, verify `CANDIDATE-SHA256SUMS.txt`, then promote
-   every ledger-listed path—its complete `data/` family, `data-sample/`, source
-   receipt, indexes, and validator-produced `manifest.json`—and no unlisted
+   every ledger-listed path (its complete `data/` family, `data-sample/`, source
+   receipt, indexes, and validator-produced `manifest.json`) and no unlisted
    artifact-root file onto the same PR branch as one reviewed change.
-5. Require CI, source-family, fixture, parity, offline-source, browser, cover,
-   manifest, and image-provenance gates to pass.
-6. Merge the reviewed PR. Verify the Pages deployment from `main`, then confirm
-   or trigger Connect publication of the same revision.
+5. Require the `check` workflow to pass on the PR head. It runs the
+   source-family, fixture, parity, browser, cover, manifest and review-record
+   gates and starts the app (`ci/README.md`).
+6. Merge the reviewed PR. Verify the Pages deployment from `main`. The `live`
+   workflow then waits until Connect serves that revision (the page's
+   `neon-app-revision` meta equals the md5 of its `manifest.json`, and its `www/`
+   files match) and opens an issue if it does not.
 7. Verify the public cover and public app at desktop and narrow-mobile widths,
    including a real place load, held/zero states, plant records, and downloads.
 
@@ -46,8 +49,11 @@ never use an authenticated Connect content-management URL.
 ## Runtime and manifest
 
 The public app is bundle-only (`VST_LIVE=0`) and makes no NEON data request at
-runtime. Regenerate `manifest.json` only through the pinned validator workflow.
-The manifest verifier requires complete HTTPS repository URLs, including archived
+runtime. After changing, adding or removing a file the app publishes, run
+`node ci/manifest.mjs fix` and commit `manifest.json`; it updates the file
+checksums and needs no R. Package records come from `scripts/write_manifest.R`
+under the pinned R and snapshot; `check` compares their names, versions and
+sources with what it installs. The manifest verifier (`scripts/verify_manifest.R`) requires complete HTTPS repository URLs, including archived
 geospatial packages such as `wk`; this prevents the missing-protocol Connect
 failure seen in the previous deployment.
 
@@ -60,19 +66,16 @@ failure seen in the previous deployment.
   response headers; the repo cannot set CSP, HSTS, or `frame-ancestors`. The app
   has no login and holds no user data, so this is accepted as a platform setting.
 - **Branch ruleset (owner setting).** `main` should carry a ruleset that requires
-  a pull request and the `release_contracts` check, and blocks force-push and
+  a pull request and the `check` check, and blocks force-push and
   deletion. Tim sets it in GitHub settings; agents do not change it.
-- **Post-deploy revision check.** `.github/workflows/post-deploy.yml` runs on
-  every push to `main` (and on manual dispatch). It computes the expected
-  `ddl-build-digest` from the merged commit's `manifest.json` (sha256 over the
-  sorted `<path>:<md5>` lines, checked against the one file list in
-  `R/build_receipt.R` `veg_app_files()`), then polls the public URL for up to 20
-  minutes until the app's own page (not the "Posit Connect Cloud" boot shell)
-  carries `<meta name="ddl-build-digest">` with that value. Green proves the live
-  app runs the exact deployed file bytes of the merged commit; red prints both
-  digests. It does not prove the package closure or the data science; those stay
-  with CI and the release checklist. Check it locally with
-  `python3 scripts/check_build_digest.py manifest.json`.
+- **Served revision.** The suite's `live` workflow (release path step 6) is the
+  automatic check after every merge. The page also carries
+  `<meta name="ddl-build-digest">`, a sha256 over the sorted `<path>:<md5>` lines
+  of the deployed files (`R/build_receipt.R` `veg_app_files()`); compute the
+  expected value for a commit with
+  `python3 scripts/check_build_digest.py manifest.json` and compare it with the
+  live page by hand. Neither proves the package closure or the data science;
+  those stay with `check` and the release checklist.
 
 ## Routine refreshes
 

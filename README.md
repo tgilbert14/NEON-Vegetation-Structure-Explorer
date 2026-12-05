@@ -1,167 +1,281 @@
 # NEON Vegetation Structure Explorer
 
-> **Tagged. Measured. Still changing.**
+A Shiny app for exploring the [National Ecological Observatory Network's](https://www.neonscience.org/)
+vegetation structure data. NEON field crews tag woody plants in sampled plots, map them, and come back
+to measure stem diameter, height and status. The app opens those records for 42 NEON sites: what the
+supported plots measured, which species make up the measured structure, how comparable remeasurements
+changed, and the full record of any one tagged plant.
 
-An unofficial R/Shiny explorer for NEON's **Vegetation structure** product
-([DP1.10098.001](https://data.neonscience.org/data-products/DP1.10098.001)). It is a NEONize suite
-companion built around one approachable idea: field crews tag woody plants, map them, and return to
-measure what changed.
+[![Shiny](https://img.shields.io/badge/built%20with-Shiny-1f9bcf?logo=rstudio)](https://shiny.posit.co/)
+[![R](https://img.shields.io/badge/R-4.5.2-276DC3?logo=r)](https://www.r-project.org/)
+[![Data](https://img.shields.io/badge/data-NEON%20DP1.10098.001-1a7f37)](https://data.neonscience.org/data-products/DP1.10098.001)
 
-[Open the Living Poster](https://tgilbert14.github.io/NEON-Vegetation-Structure-Explorer/) ·
-[Open the app](https://019ee110-8fd3-abae-aee3-02ea8e4274c8.share.connect.posit.cloud/)
+**Live:** the [Posit Connect Cloud app](https://019ee110-8fd3-abae-aee3-02ea8e4274c8.share.connect.posit.cloud/)
+and the [cover page](https://tgilbert14.github.io/NEON-Vegetation-Structure-Explorer/).
 
-## Contract v3
+![The first screen: the poster "Tagged. Measured. Still changing." beside an illustration of a tagged tree with a diameter tape and a measured shrub](assets/hero-first-screen.jpg)
 
-`NEON-VST-DP1.10098.001-v3` admits protocol-valid multi-bole secondary boles
-(Option A: basal area still counts boles 10 cm and over), adds a shared size
-screen for the tallest/biggest extremes with a warn-level `size_spike` QC flag,
-drops `measuredBy`/`recordedBy`, and gives the mortality banner its plot count
-and real hold reason. It also admits pre-2020 legacy-schema censuses to change
-history only, reads 57 reviewed partial events per channel
-(`scripts/curation/`), labels disturbance remarks, skips superseded and
-duplicate rows, counts a multi-bole tree as one plant, and defaults to the tree
-channel where trees are recorded. The v3 code and the v3 42-site family ship together: the
-code PR is labelled `build-vegetation-candidate`, the validated candidate
-artifact is promoted onto that same PR, and only then is it merged. Merging the
-code alone would put production on HOLD, because the runtime gate refuses a v2
-family under v3 code. See `docs/SCIENCE-CONTRACT.md`.
+## Use it in a minute
 
-## Pass 4 status
+1. **Pick a place.** Scroll to the national map and tap a dot. Dot size reflects supported live plants;
+   solid rings are tree DBH places, dashed rings shrub and sapling places, dotted grey rings held places.
+   The card that opens has **Explore this site** and **About this site**. You can also type a site code,
+   place or state under **Choose by name**, or press **Search every place**. The app starts on SRER, the
+   Santa Rita Experimental Range in Arizona.
 
-The Living Poster and app experience are rebuilt around the
-`NEON-VST-DP1.10098.001-v2` contract. Exact-head candidate run
-[`29715249829`](https://github.com/tgilbert14/NEON-Vegetation-Structure-Explorer/actions/runs/29715249829)
-passed the official 42-site RELEASE-2026 source, key, opportunity-state,
-parity, runtime, manifest, app-source, and export gates; promotion commit
-`800bd5e` contains only its 54 checksum-ledger payload paths. The core release
-merged in
-[PR #4](https://github.com/tgilbert14/NEON-Vegetation-Structure-Explorer/pull/4),
-an initial site-state guard for Plotly reads in
-[PR #5](https://github.com/tgilbert14/NEON-Vegetation-Structure-Explorer/pull/5),
-and the production accessibility/export closeout in
-[PR #6](https://github.com/tgilbert14/NEON-Vegetation-Structure-Explorer/pull/6).
-Main CI and Pages are green at merge `433bbd2`; Posit Connect deployment #57
-reports that exact commit under R 4.5.2 with 91 packages. Final QA proved the
-JORN supported-zero, WOOD held-not-zero, and BART active-channel export paths,
-then exposed one return-to-Places regression: clearing the server-backed picker
-also removed its remote search choices.
-[PR #7](https://github.com/tgilbert14/NEON-Vegetation-Structure-Explorer/pull/7)
-re-registered the same validated 42-site choice family after reset. Its exact
-validator-derived manifest checksum is promoted at `8389c9c`, and exact-head
-run `29722349642` passed every `release_contracts` CI gate. PR #7 merged as
-`0709bd0`, and main CI and Pages are green; Connect #58 reports that exact merge
-under R 4.5.2 with 91 packages. The reset path and all five compact widths
-passed, but fresh Connect server logs exposed first-chart `baBar` registration
-warnings that the clean browser log did not show.
-[PR #8](https://github.com/tgilbert14/NEON-Vegetation-Structure-Explorer/pull/8)
-waited for an emitted raw Plotly click before reading event data. First run
-`29723373295` failed closed only at committed derived-byte equality; promotion
-`06904fe` carries its exact validator-derived `server.R` manifest checksum, and
-exact-head run `29723718100` passed every `release_contracts` CI gate. PR #8
-merged as `d566b30`; main CI `29724062900` and Pages `29724062095` passed, and
-Connect #59 published that exact merge under R 4.5.2 with all 91 packages. The
-production sweep repeated the same `baBar` click twice, completed BART → reset →
-JORN, preserved JORN zero and WOOD held states, and passed every required compact
-width. The browser log was clean; fresh worker logs contained only the two benign
-package-built-under-R-4.5.3 warnings. Runtime production proof is complete.
-Docs-only [PR #9](https://github.com/tgilbert14/NEON-Vegetation-Structure-Explorer/pull/9)
-then published the app-local evidence as merge `3391e70`; its exact PR and main
-CI, Pages, Connect #60, and public-landing receipts retained the released
-manifest and search bytes. Only the separate central Driver handoff remains.
-Vegetation remains
-**HOLD / CONTEXT ONLY / NO DRIVER DATA BYTE CHANGE**.
-`VEGETATION-SOURCE-RECEIPT.md` intentionally preserves its promotion-time
-candidate wording; production status is append-only in `BUILD-TEST-HANDOFF.md`.
+   ![The national place map with the SRER card open, showing its plant counts and the Explore this site and About this site buttons](assets/walkthrough-01-pick-a-place.png)
 
-See:
+2. **Read the place header.** Four numbers describe the active measurement channel: live plants,
+   identified woody species, the tallest plant and the biggest stem. The yellow coverage note says how
+   many records are held rather than counted as zero (open it for the exact keys), and **report (PDF)**
+   saves a one-page brief. SRER has two channels; **View measurement channel** switches between Tree DBH
+   and Shrub & sapling basal, and every view follows.
 
-- [`docs/DATA-TAKEAWAYS.md`](docs/DATA-TAKEAWAYS.md) — measured audit findings and disposition;
-- [`docs/SCIENCE-CONTRACT.md`](docs/SCIENCE-CONTRACT.md) — release-blocking science contract;
-- [`docs/VEGETATION-SOURCE-RECEIPT.md`](docs/VEGETATION-SOURCE-RECEIPT.md) — source/release receipt;
-- [`docs/BUILD-TEST-HANDOFF.md`](docs/BUILD-TEST-HANDOFF.md) — exact build and verification path.
+   ![SRER loaded: the coverage note, four headline numbers, the plant picker and the measurement-channel switch above the tabs](assets/walkthrough-02-place.png)
 
-## Experience
+3. **See what makes up the measured structure.** The **Place** tab ranks species by their equal-plot
+   contribution to measured stem cross-section. Tap a bar to list that species' plants and download them.
 
-| Surface | Question it answers |
-|---|---|
-| **Place** | Who and what was measured at one NEON place? |
-| **Sampled Structure** | What size, height, channel-qualified cross-sectional area, and stem-density patterns occur in supported sampled plots? |
-| **Change** | Which plot + plant records have comparable remeasurements, and how did their diameter or status change? |
-| **Plant** | Where does one tagged plant sit in size × height space, and what does its preserved record show? |
-| **Search / Compare** | Where was a species recorded, and how do compatible sampled contexts differ? |
-| **Quality / Exports** | Which records need review, what was held, and can every number be traced to keys and support state? |
+   ![Bar chart of species by mean sampled-plot contribution in square metres per hectare at SRER, led by Prosopis velutina (velvet mesquite)](assets/walkthrough-03-composition.png)
 
-The interface includes a map-first place gateway, searchable site and plant pickers, accessible loading
-and focus behavior, responsive 320 px layouts, local/offline UI dependencies, pin-and-download cards,
-CSV/codebook/QC exports, and a sampled-plot PDF brief.
+4. **Find a plant on the size map.** The **Plant** tab puts every supported plant on one chart, stem
+   diameter against height, coloured by species. Tap a dot to pin its card, or choose one under
+   **Plant to pin** and press **Pin selected plant**; **Download (with pinned cards)** saves the chart as
+   a PNG.
 
-## Science contract in plain language
+   ![The size map at SRER, basal stem diameter against height, with the card of the biggest velvet mesquite pinned on it](assets/walkthrough-04-size-lab.png)
 
-- A physical plant is `plotID + individualID`; `individualID` alone is not site-unique.
-- Published `uid` is preserved as source-row identity and must be unique. NEON's documented
-  apparent-individual locator, `eventID + individualID + tempStemID`, is not assumed unique: the
-  operational locator also includes `plotID` so cross-plot tag reuse stays distinct.
-- Distinct-`uid` rows that still collide on the operational locator are all preserved. No row wins by
-  date, order, or metric; the affected physical channel cannot be supported. Its conflict count stays
-  visible, and its status is `held_identity_conflict` unless an earlier protocol/presence hold applies.
-- Duplicate `plotID + eventID` opportunity-source rows are likewise preserved and both physical
-  channels are held as `held_identity_conflict`. Only a duplicate published source `uid` is a hard
-  source-row-identity failure.
-- RELEASE-2026 also contains 4,365 measurement rows across 49 plot-events at 11 sites without a
-  matching published `vst_perplotperyear` row. Those measurements remain visible, but their event is
-  `held_opportunity_source_missing`; no effort, absence, date, area, or denominator is invented.
-- Sampled absence is a real zero. Sampling-impractical, dendrometer-only, invalid-area, and
-  opportunity-source-missing contexts are held/NA.
-- Sampled areas remain event-specific; every finite positive compatible area—including a 40 m² nested
-  area—is retained.
-- Large-tree DBH cross-sectional area and shrub/sapling stem-base
-  cross-sectional area are separate physical channels. They are not one
-  cross-biome ranking.
-- Small-tree DBH rows remain in the preserved download but are withheld from summaries until their
-  own nested-area DBH channel is registered and tested.
-- Density counts stems. QMD is `sqrt(sum(d²) / n_stems)`.
-- Growth requires comparable event order and measurement point. Unalignable multi-stem basal records
-  are held rather than forced into a trajectory.
-- Mortality reduces each event to any-live/all-dead, censors lost/unknown fates, and uses plot + plant
-  identity.
-- Size-class shape is descriptive; it does not prove recruitment, regeneration, or stand age.
-- Biomass and whole-site inventory claims are intentionally absent.
+5. **Read one plant's record.** The **Open shrub or sapling career** chip on a pinned card (**Open tree
+   career** in the Tree DBH channel), or **Biggest**, **Tallest**, **Most positive change** and
+   **Surprise me** above the tabs, opens **More, then Plant Career**: every measurement event, where the
+   plant ranks for its species and a per-plant data-quality check. **Save card (PNG)** keeps a copy.
 
-## Data and release
+   ![The plant record for SRER.04649, a velvet mesquite: its card, headline measurements and data-quality check](assets/walkthrough-05-plant-career.png)
 
-The v2 build targets official **RELEASE-2026**, provisional data excluded, with source DOI
-[10.48443/pypa-qf12](https://doi.org/10.48443/pypa-qf12). Per-site artifacts remain
-`data/sites/<SITE>.rds = list(trees, plots, opportunity_source, meta, contract)`:
+6. **Check the plots and the data quality.** **More, then Map** colours each plot by measured area,
+   stem density or recorded taxa; held plots stay grey. Below the map, the data-quality scan lists records
+   to verify. A flag is not an error: tap it to see the exact plants and download them, or download the
+   full QC report.
 
-- `trees` preserves published source `uid`, the documented and plot-scoped operational locators,
-  plot + plant identity, event/date, taxonomy, growth form, status, diameter/height,
-  measurement-point, available QC fields, and an explicit opportunity-source-missing flag;
-- `plots` carries one deterministic plot-event context row for every published opportunity key plus
-  every measurement-only key. Source-missing contexts carry no invented opportunity date, effort,
-  presence, design, or area; separate measurement-sourced date/count fields keep what is known;
-- `opportunity_source` preserves every published plot-opportunity source row, including conflicting
-  `plotID + eventID` records;
-- `meta` declares site, release, contract ID, source, and build provenance.
+   ![The SRER plot map coloured by measured area, above the data-quality scan with one warning-level flag](assets/walkthrough-06-map-quality.png)
 
-Search, app, PDF, and export values must be produced by the same canonical builder before presentation
-rounding. No separate search proxy is allowed.
+7. **Try another place.** **Places** (top right) goes back to the map. Open HARV (Harvard Forest), which
+   opens in **Tree DBH**: the **Change** tab shows annualized diameter change between comparable
+   remeasurements and an annual cohort mortality rate with its 95% interval (2.47 %/yr, 1.79 to 3.31, on
+   40 plots). At SRER the shrub rate (0.69 %/yr on 11 plots) rests partly on 2019 censuses that NEON
+   recorded before it added the sampling fields, which the app counts for change only.
 
-## Run locally
+   ![The Change tab at HARV in the Tree DBH channel: a histogram of annualized diameter change beside the mortality rate and a live and dead snapshot](assets/walkthrough-07-change.png)
 
-The app is bundle-only at runtime and makes no data-network request:
+**How it works** (top right) and **Quick tour** (above the map) repeat this path inside the app.
 
-```r
-shiny::runApp(".", port = 8191)
+## Highlights
+
+**Sampled Structure** (under More). The size-class distribution, the height profile and the supported
+sampled-plot summary: measured cross-sectional area in m²/ha, stems per hectare and quadratic mean
+diameter, with the plot count and standard errors.
+
+![Sampled Structure at SRER: size classes, height profile and the supported sampled-plot summary](assets/highlight-sampled-structure.png)
+
+**Champions** (under More). A podium and leaderboard for Biggest, Tallest, Greatest positive change and
+Longest career within the active channel. Tap any plant to open its record.
+
+![Champions at SRER: the three biggest velvet mesquites on a podium above the leaderboard](assets/highlight-champions.png)
+
+**Search the network** (under More, or **Search every place** on the map). Find where a woody species was
+recorded across all 42 sites, one row per site and channel, or switch to **Sites by size** to filter
+supported site-channel summaries by measured area, biggest stem or tallest plant. Tap a row to open that
+place.
+
+![Search results for Acer rubrum (red maple): 13 of 42 sites, with measured area, live stem records and years per site and channel](assets/highlight-search.png)
+
+**Compare two places** (Place tab) sets two sites side by side: measured area, stem density, quadratic
+mean diameter, observed species, the tallest and biggest records and plots sampled. Where the two sites
+use different channels, the diameter, area and density rows are shown as context, not as a ranking. In
+one channel, a measured-area or density row is shaded only when both sites have at least 6 supported
+plots and a Welch t test on the plot values separates them.
+
+**Downloads.** The plot summary (CSV); a zip of every table with a data dictionary, a QC dictionary and a
+README; per-species and per-plant CSVs; per-flag and full QC reports; chart PNGs with pinned cards; and
+the one-page PDF brief. The CSV exports carry NEON's plot and plant identifiers, so a row can be traced
+back to its source records.
+
+The app also has a dark theme, visible keyboard focus and a layout that works down to phone width.
+
+![The first screen at phone width: the poster above the title](assets/phone-first-screen.jpg)
+
+## How the numbers work
+
+Every view uses one measurement channel at a time. Large trees are measured at breast height (DBH) over
+the tree sampled area; shrubs and saplings are measured at the stem base over their own, smaller sampled
+area. The app never ranks the two channels as one quantity. Sampled absence is a real zero;
+sampling-impractical, dendrometer-only, invalid-area, invalid-required-diameter and unmatched records are
+held as unsupported, not converted to zero.
+
+The rules are contract `NEON-VST-DP1.10098.001-v3`. What decides which records count:
+
+- **Multi-bole trees.** A lettered secondary bole (`1234a`) whose parent bole is 10 cm or more in the same
+  plot visit no longer holds the whole visit out. Area, density and diameter still count boles of 10 cm
+  and over only, so the tree numbers stay comparable across sites and with the NEON Response Atlas. The
+  bole joins its parent as one plant for plant counts, status and mortality.
+- **Surveys before March 2020.** NEON added the `samplingImpractical` field on 2020-03-10 (changelog
+  16306). Earlier visits with records and every other check passed count for growth, mortality and plant
+  records only, never for the current snapshot, the indexes or a zero. Earlier visits with no records stay
+  held.
+- **Partial visits.** Each of NEON's 57 visits marked `partial` has a reviewed verdict per channel from its
+  field remark (`scripts/curation/`); for example, the JERC and OSBS visits that skipped only ferns, palms,
+  cacti or yucca count in full for both woody channels.
+- **Repeated rows.** An earlier-dated row of the same plant in one visit, and an exact tree-form copy, stay
+  in the data and the exports but are skipped by every estimate.
+- **Disturbance.** 40 reviewed visit remarks carry a label (wildfire, prescribed burn, fire, hurricane,
+  flood, logging, mowing). A label explains; it never changes which plots count.
+- **Default channel.** A site opens in Tree DBH when trees are recorded in at least 5 of its latest
+  supported plots and in at least half of its supported tree plots.
+
+| Metric | Definition | Caveat |
+| --- | --- | --- |
+| Live plants | Live tagged trees ≥ 10 cm DBH (the protocol tree threshold), or live shrubs and saplings at any basal stem diameter, one count per plot + plant at its latest supported event. A multi-bole tree counts once. | Shows "–" when the channel has no supported plot. |
+| Identified woody species | Distinct species-level names among those live plants. | Genus-only ("sp.") and ambiguous ("A/B") identifications are not counted. An observed count, not a richness estimate. |
+| Tallest, biggest | The tallest live plant and the largest live stem among records that pass the size screen. | A size out of line with the plant's own records is flagged in the data-quality scan and left out of these two headlines; it stays in every other summary. |
+| Measured contribution by species | Each species' equal-plot contribution to measured stem cross-section in the active channel: each supported plot counts once after its exact sampled area is applied. | Sampled contribution, not proof of ecological dominance. Detection and identification effort still affect what is represented. |
+| Measured cross-sectional area (m²/ha), stem density (stems/ha) | Computed per plot-event from its exact compatible sampled area (including 40 m² nested areas), then averaged across supported plots and shown as mean ± plot SE. | A summary of supported sampled plots, not a wall-to-wall inventory. Above-ground biomass is not estimated. |
+| Quadratic mean diameter | From the same plot means as area and density: √(40000 × area / (π × density)), so the three headline numbers agree. | |
+| Size classes | The mean over supported plots of each plot's stems per hectare in each diameter class, so the bars add up to the headline density. | Describes the observed size shape only; a snapshot cannot establish recruitment, regeneration or stand age. |
+| Annualized diameter change | Change between comparable supported events for the same plot + bole, at least 0.9 years apart; the median and IQR are taken within a −2 to +5 cm/yr review screen. | Printed only from 20 or more plants in 3 or more plots. A pair counts only when the measuring point did not move (NEON's code, or a height change of 5 cm or less). Multi-stem basal records whose stems cannot be aligned are held. Decreases are kept and flagged. |
+| Annual cohort mortality | Compound annual rate for plants live at their first comparable event, with time at risk ending at the first event where every observed row is in one of NEON's three dead states. Every printed rate has a 95% Korn-Graubard interval with plots as clusters. | Printed only from 5 or more plots and 30 or more plants; otherwise the banner says which limit it missed. "Lost", "Removed" and "No longer qualifies" are censored, never deaths. A cohort with no deaths shows its upper bound. |
+| Status snapshot | Each plot + plant at its latest supported event: Live if any stem is live, Dead only if every stem is in a dead state. A status-only row with no growth form takes the bole's last recorded form. | A point-in-time snapshot, not a rate. "Lost track / removed" is a data state, kept apart from Dead. |
+| Size vs growth line | A dashed descriptive line, drawn only when the screen passes (n ≥ 12, \|Spearman r\| ≥ 0.15, p < 0.05). | Passing the screen does not show that size caused the pattern. |
+| Data-quality flags | Verify-not-wrong checks: Live recorded after an all-dead event (high), a diameter jump over 5 cm/yr (high), a shrink steeper than 2 cm/yr (warn), a size out of line with the plant's records (warn), a moved measurement point (info). | Flags are for review; nothing is deleted. |
+| Network context | Bundled sites lined up by observed woody-species count. | Discovery context, not a biodiversity ranking: plots, stem records, years and detection effort differ by site. |
+
+The full rules are in [docs/SCIENCE-CONTRACT.md](docs/SCIENCE-CONTRACT.md).
+
+## Data
+
+All records come from NEON data product
+[DP1.10098.001, Vegetation structure](https://data.neonscience.org/data-products/DP1.10098.001), official
+release **RELEASE-2026** with provisional data excluded
+([DOI 10.48443/pypa-qf12](https://doi.org/10.48443/pypa-qf12)), pulled with `neonUtilities` 4.0.2.
+
+- 42 sites and 527,000 measurement rows, measured from 2014-01-30 to 2024-12-31.
+- Each site ships as `data/sites/<SITE>.rds` (plants, plot-event contexts, the published plot-opportunity
+  rows, metadata and contract), with two national indexes for the place map and the search. The app reads
+  only these files and makes no NEON request.
+- The bundles follow contract v3. They were built on 2026-10-26 by refresh run
+  [40360523712](https://github.com/tgilbert14/NEON-Vegetation-Structure-Explorer/actions/runs/40360523712)
+  from code `99fd0a2` and promoted unchanged in commit `9340869`. The NEON records are the same ones the
+  July build used (raw digest `e8d78dd7…3e29`).
+  [docs/VEGETATION-SOURCE-RECEIPT.md](docs/VEGETATION-SOURCE-RECEIPT.md) records the checksums.
+- RELEASE-2026 has 4,365 measurement rows in 49 plot-events at 11 sites with no matching published
+  plot-opportunity row. They stay visible and are held; no effort, date, area or zero is invented.
+
+Cite the data as NEON asks:
+
+> NEON (National Ecological Observatory Network). Vegetation structure (DP1.10098.001), RELEASE-2026.
+> https://doi.org/10.48443/pypa-qf12. Dataset accessed from
+> https://data.neonscience.org/data-products/DP1.10098.001/RELEASE-2026 on July 20, 2026.
+
+NEON data are licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). NEON is a program of
+the U.S. National Science Foundation operated by Battelle. This app is independent and is not endorsed
+by NEON, Battelle or the NSF.
+
+## Run it locally
+
+Tested with R 4.5.2 on macOS.
+
+```sh
+git clone https://github.com/tgilbert14/NEON-Vegetation-Structure-Explorer.git
+cd NEON-Vegetation-Structure-Explorer
+Rscript -e 'pkgs <- c("shiny", "bslib", "bsicons", "dplyr", "tidyr", "stringr", "tibble", "plotly", "leaflet", "DT", "shinyjs", "shinycssloaders", "RColorBrewer", "htmltools"); install.packages(setdiff(pkgs, rownames(installed.packages())), repos = "https://cloud.r-project.org")'
+Rscript -e 'shiny::runApp(".", port = 7416)'
 ```
 
-Use the build/test handoff for the supported refresh and release commands. Do not hand-edit
-`manifest.json`, promote a partial site family, or overwrite `data/` before the candidate artifact has
-passed the full gate.
+Then open http://127.0.0.1:7416. No token or key is needed. `CARTO_BASEMAP_KEY` (see `.env.example`) is
+optional; without it the maps use Esri's light gray basemap.
 
-## Attribution
+Before you push, run the same checks CI runs:
 
-Built with data from the National Ecological Observatory Network (NEON), a U.S. National Science
-Foundation program operated by Battelle. NEON data are licensed CC BY 4.0. This independent explorer
-is not endorsed by NEON, Battelle, or the NSF.
+```sh
+bash ci/local.sh
+```
 
-Built by Desert Data Labs · desertdatalabs@gmail.com
+If you changed a file the app publishes, `node ci/manifest.mjs fix` updates its checksum in
+`manifest.json`. [`ci/README.md`](ci/README.md) explains each step.
+
+## How it refreshes and deploys
+
+- **Deploy.** Posit Connect Cloud watches `main`, so a reviewed merge to `main` republishes the app.
+  GitHub Pages serves the cover page from `docs/`. After each push to `main`, the `live` workflow waits
+  until Connect serves that commit: the page's `neon-app-revision` meta must equal the md5 of the commit's
+  `manifest.json`, and its `www/` files must match. A failure opens or updates a production-health issue.
+- **Monthly check.** `refresh-data.yml` runs on the 3rd of each month at 13:17 UTC (06:17 in Arizona) and
+  on demand. It checks the `NEON_TOKEN` secret against a NEON data endpoint, pulls the pinned release,
+  builds all 42 bundles twice to prove the build is byte-identical, validates them and uploads the result
+  as an artifact kept for 7 days. Every job is read-only: it creates no branch, opens no pull request and
+  pushes nothing.
+- **Data changes.** New data reaches production only through a reviewed pull request: the owner labels it
+  `build-vegetation-candidate`, the same workflow builds a candidate for that exact head, the validated
+  artifact is promoted onto the branch as one change, `check` passes, and a person merges.
+  [DEPLOY.md](DEPLOY.md) has the steps. Code and data change contract together: the app's runtime gate
+  holds every site view if the bundles carry a different contract id from the code.
+- **Checks.** Every pull request has to pass one workflow, `check` ([`ci/README.md`](ci/README.md)).
+  It checks `manifest.json` in two parts: the file checksums against the files (fix with
+  `node ci/manifest.mjs fix`), and the package names, versions and sources against what it installs
+  under pinned R 4.5.2 from a dated Posit Package Manager snapshot (with `terra` held at 1.8-50 for
+  Connect's GDAL 3.4.1).
+
+## Repo layout
+
+```
+global.R                  packages, theme, bundle loading and validation, basemap
+ui.R                      page layout: poster, place picker, tabs
+server.R                  outputs, downloads, QC inspector, search, compare
+R/veg_helpers.R           the measurement engine: channels, snapshots, per-hectare summaries, growth, mortality, QC
+R/size_plausibility.R     size screen shared with the bundle builder
+R/neon_issue_log.R        curated NEON issue-log notes shown beside the numbers they qualify
+R/build_receipt.R         the deployed file set and the build digest meta tag
+R/map_picker.R            national place map
+R/report_pdf.R            one-page PDF brief
+R/site_metadata.R         site code to name, state and domain
+www/                      styles, app.js (loader, tour, downloads), pincards.js, vendored JS
+data/sites/               42 per-site bundles
+data/site_index.rds       place-map index
+data/search_index.rds     network search index
+data/source/              source checksums and the data-quality audit
+data-sample/demo.rds      fallback demo bundle
+scripts/                  fetch, bundle, index, manifest and verification scripts; cover and browser checks
+scripts/curation/         reviewed partial-visit verdicts and disturbance labels the build reads
+docs/                     cover page (GitHub Pages), science contract, source receipt, build and test log
+assets/                   README screenshots
+manifest.json             Connect Cloud manifest, written by CI
+DEPLOY.md                 release and deploy steps
+```
+
+## The rest of the suite
+
+Each app explores one NEON data product with the same layout and the same rules for held and missing
+values.
+
+| App | NEON product | Open |
+| --- | --- | --- |
+| Small Mammal Tracker | DP1.10072.001 | [app](https://019ec337-7100-317e-5052-c3bf32ffcb79.share.connect.posit.cloud/) · [cover](https://tgilbert14.github.io/NEON-Small-Mammal-Tracker-App/) |
+| Plant Diversity Explorer | DP1.10058.001 | [app](https://019ee109-30ae-006e-cb3b-143afeac57e3.share.connect.posit.cloud/) · [cover](https://tgilbert14.github.io/NEON-Plant-Diversity/) |
+| Breeding Bird Explorer | DP1.10003.001 | [app](https://019ee116-75d9-5940-8ccd-9b8c7afabce4.share.connect.posit.cloud/) · [cover](https://tgilbert14.github.io/NEON-Breeding-Birds/) |
+| Plant Phenology Explorer | DP1.10055.001 | [app](https://019ee118-bf17-1622-bd5d-e59cab3b36a7.share.connect.posit.cloud/) · [cover](https://tgilbert14.github.io/NEON-Plant-Phenology-Explorer/) |
+| Ground Beetle Tracker | DP1.10022.001 | [app](https://019ec8ff-2a4b-e0e9-871d-07a047a571d3.share.connect.posit.cloud/) · [cover](https://tgilbert14.github.io/NEON-Ground-Beetle-Tracker/) |
+| Water Chemistry Analyte Viewer | DP1.20093.001 | [app](https://019ebf59-b2ff-a20a-cb35-6d227ca6261a.share.connect.posit.cloud/) · [cover](https://tgilbert14.github.io/NEON-WaterChemistry-Analyte-Viewer-App/) |
+| Mosquito Pulse | DP1.10043.001 | [app](https://019ef0b1-0099-c999-1edc-4d47826044cc.share.connect.posit.cloud/) · [cover](https://tgilbert14.github.io/NEON-Mosquito-Pulse/) |
+| My Little Inverts | DP1.20120.001 | [app](https://019ef4fb-c6c4-7ddf-2667-7e1021b2ef10.share.connect.posit.cloud/) · [cover](https://tgilbert14.github.io/NEON-My-Little-Inverts/) |
+| NEON Response Atlas | cross-product | [app](https://019ee1cf-a484-44eb-a181-cd495df24b3b.share.connect.posit.cloud/) · [cover](https://tgilbert14.github.io/NEON-Driver-Cascade/) |
+| NEON Site Explorer and Living X-Ray | site pages | [site](https://tgilbert14.github.io/NEON-Site-Explorer/) |
+
+## Built by Desert Data Labs
+
+Questions or feedback: **desertdatalabs@gmail.com**. An educational data-exploration tool, not
+affiliated with NEON, Battelle or the NSF.
+
+## License
+
+The code in this repository is released under the [MIT License](LICENSE): use it, change it and share it, and keep the copyright and license notice with any copy. Copyright (c) 2026 Desert Data Labs LLC.
+
+The NEON data shown here is not covered by that license. It belongs to the National Ecological Observatory Network and is used under [NEON's data policy](https://www.neonscience.org/data-samples/data-policies-citation), which asks that you cite the data product and release you use.

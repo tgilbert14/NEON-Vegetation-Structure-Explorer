@@ -3,6 +3,8 @@
 .Rhistory
 .RData
 .Ruserdata
+.Rapp.history
+.httr-oauth
 Rplots.pdf
 
 # secrets / tokens
@@ -14,6 +16,10 @@ rsconnect/
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# local scratch
+/scratch/
+/tmp/
 
 # transient data-fetch staging (raw NEON pulls live outside the repo)
 /veg-data-fetch/

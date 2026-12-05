@@ -5,8 +5,8 @@
 - Creation date: 2026-07-19.
 - Provider/tool: OpenAI built-in image generation; model identifier was not exposed.
 - Use: editorial Living Poster art for the unofficial NEON Vegetation Structure Explorer.
-- Original generated workspace source:
-  `/Users/vgs/.codex/generated_images/019f7571-9409-7490-9ed5-49f916fb3429/exec-0ed1af3d-0250-412f-a3a7-54a59d580734.png`.
+- Original generated workspace source, under the generating account's Codex home:
+  `~/.codex/generated_images/019f7571-9409-7490-9ed5-49f916fb3429/exec-0ed1af3d-0250-412f-a3a7-54a59d580734.png`.
 - Visual treatment: visibly stylized editorial screenprint/linocut, not a field photograph.
 - Third-party source material: none supplied.
 - Rights note: generated specifically for this project; use remains subject to

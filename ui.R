@@ -25,6 +25,7 @@ ui <- bslib::page_fillable(
 
   tags$head(
     veg_build_meta_tag(),
+    tags$meta(name = "neon-app-revision", content = APP_REVISION),  # read by ci/live.sh and the weekly suite probe
     tags$link(rel = "stylesheet", href = asset_url("vendor/sweetalert2/sweetalert2.min.css")),
     tags$script(src = asset_url("vendor/sweetalert2/sweetalert2.all.min.js")),
     tags$script(src = asset_url("vendor/html-to-image/html-to-image.js")),
@@ -81,7 +82,7 @@ ui <- bslib::page_fillable(
         actionButton("pickBiggest", tagList(bs_icon("circle-fill"), " Biggest"), class = "btn-outline-dark btn-sm pick-chip"),
         actionButton("pickTallest", tagList(bs_icon("arrows-vertical"), " Tallest"), class = "btn-outline-dark btn-sm pick-chip"),
         actionButton("pickFastest", tagList(bs_icon("graph-up-arrow"), " Most positive change"), class = "btn-outline-dark btn-sm pick-chip"),
-        actionButton("surpriseBtn", tagList(bs_icon("dice-5-fill"), " Surprise me"), class = "btn-outline-dark btn-sm")))
+        actionButton("surpriseBtn", tagList(bs_icon("dice-5-fill"), " Surprise me"), class = "btn-outline-dark btn-sm pick-chip")))
   )),
 
   div(id = "splash",
@@ -322,7 +323,7 @@ ui <- bslib::page_fillable(
             div(class = "search-controls",
               selectInput("threshMetric", "Rank / filter by", width = "240px",
                 choices = c("Measured area index (m²/ha)" = "ba_ha", "Biggest measured stem (cm)" = "biggest", "Tallest measured plant (m)" = "tallest")),
-              selectInput("threshType", "Measurement channel", width = "240px",
+              selectInput("threshType", "Measurement channel", width = "240px", selected = "tree_dbh",
                 choices = c("All supported channels" = "all", "Tree DBH" = "tree_dbh", "Shrub & sapling basal" = "shrub_sapling_basal")),
               div(class = "thresh-slider", uiOutput("threshSliderUI"))),
             uiOutput("threshCount"),

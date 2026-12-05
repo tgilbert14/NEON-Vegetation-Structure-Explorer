@@ -5,8 +5,9 @@
 - Release status is **HOLD** (see `AGENTS.md` and
   [SCIENCE-CONTRACT.md](SCIENCE-CONTRACT.md)). The public app is bundle-only and
   deploys when a reviewed PR merges to `main`.
-- Every merge to `main` runs the post-deploy revision check
-  (`.github/workflows/post-deploy.yml`, described in [DEPLOY.md](../DEPLOY.md)).
+- Every merge to `main` runs the suite's `live` check
+  (`.github/workflows/live.yml`, described in [DEPLOY.md](../DEPLOY.md) and
+  [ci/README.md](../ci/README.md)).
 - The monthly refresh is read-only and uploads artifacts only.
 
 ## Science contract status
@@ -50,7 +51,7 @@
     `scripts/write_data_quality_audit.R`,
     `scripts/test_build_script_portability.R`,
     `scripts/validation/inspect_vegetation_candidate.py`.
-  - Inspector hash: `.github/workflows/ci.yml` (`vegetation_inspector_hash`) and
+  - Inspector hash: `ci/test.sh` and
     [data-bundling-pattern.md](data-bundling-pattern.md); both change whenever
     `scripts/validation/inspect_vegetation_candidate.py` changes.
   - Regenerated receipts: `data/source/*`,
@@ -60,7 +61,7 @@
   bslib `nav_menu` markup; the fix belongs upstream in bslib, not in this repo.
 - **Connect response headers.** CSP, HSTS, and `frame-ancestors` are set by
   Connect Cloud, not the repo; see [DEPLOY.md](../DEPLOY.md).
-- **Branch protection.** The `main` ruleset (PR plus `release_contracts`, no
+- **Branch protection.** The `main` ruleset (PR plus `check`, no
   force-push or deletion) is an owner setting; see [DEPLOY.md](../DEPLOY.md).
 
 ## Owner decisions
@@ -85,7 +86,7 @@
 
 ## Post-merge steps
 
-- Confirm the `Post-deploy revision check` run for the merge commit is green.
+- Confirm the `live` run for the merge commit is green.
 - Work through the post-merge items in [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md)
   (CARTO tiles, axe at 375 and 1440 px).
 - Add a dated `[Claude]` or `[Codex]` entry to

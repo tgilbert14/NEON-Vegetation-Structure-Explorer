@@ -1115,3 +1115,132 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
 - **Merge order:** after the Atlas adds v3 adapter support (note left for cass); normal merge commit.
 - **Next action:** Tim merges #19 after the Atlas v3 support lands; then confirm the post-deploy
   revision check and the SRER, TALL and HARV live numbers.
+
+### 2026-12-04 MST - December polish: snapshot-only CRAN, L13, em dashes, walk fixes, README / [Claude]
+
+- **Scope:** branch `polish/2026-12-cleanup` from `main` `ac3a2b1`, opened as a draft PR for the lead
+  to merge. No bundle, statistic, estimator, QC rule or data schema changed. `terra` stays 1.8-50 and
+  `neonUtilities` stays out of `manifest.json`, which changes only through the CI promotion below.
+- **Refresh failure:** scheduled run `47115893633` (2026-12-03) passed `probe_token` and `fetch_raw`,
+  then failed in `build_candidate` at the moving-repository gate: the bare names `shiny` and
+  `rsconnect` resolved 1.15.0 and 1.12.0 from `https://cran.rstudio.com` instead of the 2026-07-15
+  snapshot, because `setup-r` adds a moving CRAN mirror beside the dated snapshot. Per the suite
+  ruling (proven on Small Mammal #102), every `setup-r` step in CI, both refresh lanes and the manual
+  regeneration now sets `cran:` to the 2026-07-15 snapshot, and the cache keys roll
+  (`vegetation-geo-closure-v7`, `vegetation-release-fetch-r452-2026-07-15-v2`). This branch first
+  pinned every direct package instead (`11e6cd5`); `7354f40` drops those pins and restores main's
+  package lists. There is no December candidate. The schedule pins
+  RELEASE-2026, so the missed run would have rebuilt the same release and no data is lost; the next
+  scheduled run is 2027-01-03 13:17 UTC, or the lead dispatches one after this merges.
+- **Refresh contract (unchanged):** artifact-only. Every job reads only; there is no review branch,
+  notify job or keepalive, and data reaches `main` only through a PR labelled
+  `build-vegetation-candidate`. This differs from the suite's review-branch publisher; changing it is
+  the lead's decision.
+- **Lint L13 (`scripts/bundle_veg_data.R:802`, `vst_taxa_index()`):** the pattern is real and has no
+  effect on the committed data. Rebuilding every bundle's taxa index with the old and the reordered
+  function gives identical results at 42 of 42 sites (1,275 taxon rows, 1,192 species-level), equal to
+  the index stored in each bundle. Reordered with the same hunk as #19.
+- **Copy:** no em dash is left on the cover, in any app string, in the PDF report, in `DEPLOY.md` or in
+  the check scripts (the ones left in `R/` and `www/` are code comments). Missing values show an en
+  dash. The cover gate fails on any em dash. One event reads "1 event".
+- **Walk fixes:** the story list, the post-load scroll position, the QC report download (it sat in a
+  popover Shiny never binds), Sites by size opening on "0 of 74", double download icons, the champion
+  pill double ring, off-centre search radios, three-line quick-pick chips, the basal-area bar labels,
+  and HTML escaping of data names in popups.
+- **Removed (one reference each, its own definition):** `valid_source_receipt`, `valid_site_index`,
+  `valid_search_index`, `valid_veg_bundle`, `fmt_int`, `state_choices`, `sites_in_state`,
+  `site_label`, `state_names`, `vst_size_plausible`. `classify_structure` stays until #19 lands.
+- **Local PASS (macOS, R 4.5.2, not the pinned Ubuntu closure):** every CI step except the OpenBLAS
+  check and the manifest regeneration, which need CI's closure: parse, `node --check` on the four
+  scripts, the candidate inspector's help and hash, `check_cover.mjs`, `check_browser_contracts.mjs`,
+  build-script portability, the source family (`3e62514d`, 42 sites), the bundle contract fixtures,
+  `test_helpers.R`, the search index rebuilt twice byte-identical and equal to the committed file
+  (`c4d14504`), `verify_bundle.R`, `verify_derived_parity.R`, the runtime bundle gate, the offline app
+  source with 42 bundles, `verify_manifest.R` on the promoted manifest (69 files, 91 packages), and
+  `git diff --check`. Suite lint on this worktree: 0 red, 3 yellow (L10, no copied-code header on the
+  three shared chrome files), down from 11 yellow on `main`; L6, L13 and L14 are cleared.
+- **Headless walk (Playwright Chromium, 1440x900 and 375x812, final code):** SRER and SJER through
+  the picker and HARV through its map card, with every tab and the main interactions on each: no
+  console error, page error, output error, horizontal overflow, visible em dash or zero-width widget,
+  and 52 of 52 downloads produced valid files (CSV, ZIP, PDF, PNG). NOGP, which has no supported
+  census, shows "No supported census is available for this site; that is held, not zero." and keeps
+  the picker in view.
+- **Live app (one load, `main` at `ac3a2b1`):** HTTP 200, title and `lang="en"`, SRER loads with one
+  tap on Load and shows the same four numbers as this branch (318 live shrubs and saplings, 16 species,
+  7.4 m, 73.5 cm). The live first screen still shows two em dashes; this branch removes them.
+- **Reported, not changed (needs cedar or the lead):** `plantStatus` "Lost, presumed dead" (3,814 rows
+  at 36 sites) matches both `grepl("Dead")` and `grepl("Lost")` in `R/veg_helpers.R` (lines 503-504,
+  686, 1147-1149, 1182-1184, 1380-1381), so it counts as a death although `docs/SCIENCE-CONTRACT.md`
+  censors lost fates. Censoring it would move three shrub-channel mortality rates (HEAL 2.34 to 2.22,
+  MLBS 3.38 to 2.83, WREF 3.51 to 3.33 percent per year) and three status snapshots (CLBJ, HEAL,
+  MLBS); SRER and the resurrection flags (189) do not change. The plant card counts raw visits
+  ("2 events" for SRER.02851) while Champions counts supported events ("1 event" for the same plant).
+- **CI on PR #21:** run `47462746976` (head `745998a`) installed the closure from the 2026-07-15
+  snapshot only and failed only at "Require committed derived bytes to match the validator", as
+  expected. `f41b2fe` promotes that run's validated `manifest.json` byte for byte (sha256
+  `bf2e850d...79af`). Against the old manifest, only these change: the 10 runtime-file checksums,
+  glue 1.8.1's `Built` stamp and pak install metadata on bslib 0.11.0. The 91 package versions,
+  sources and repositories are the same, `terra` is 1.8-50 and `neonUtilities` is absent. Run
+  `47464297825` on `f41b2fe` passed every step, and its log never names `cran.rstudio.com`. The
+  refresh lanes have not run since the fix.
+- **Fetch lane (`fetch_raw`, R 4.5.2):** CI and `skip_download` never reach it, so it was checked on
+  paper. Its whole hard closure (46 packages) resolves from the 2026-07-15 jammy PACKAGES index
+  alone. That gives neonUtilities 4.0.1 (the token floor, and the version
+  `data/source/vegetation-fetch-runtime.txt` records) and arrow 24.0.0, and the highest R floor is
+  4.2 (duckdb). The 2026-12-03 fetch instead built neonUtilities 4.1.1 and arrow 26.0.1.1 from
+  `cran.rstudio.com` and saved them to the `-v1` fetch cache on `main`. `build_candidate` likewise
+  saved shiny 1.15.0 to `geo-closure-v5`. The key roll leaves both caches unused. neonUtilities NEWS
+  after 4.0.1 changes nothing in authentication or signed URLs.
+- **Next action (lead):** mark #21 ready and merge it before about 2026-12-21, when the 60-day
+  schedule cliff counts from `main`'s last commit. Then dispatch `refresh-data.yml` once to prove
+  `fetch_raw` and `build_candidate` under `cran:`. Then rebase #19: five hunks (`server.R` 4,
+  `ui.R` 1), `README.md`, and an append-only clash at the end of this log. Take #19's side in each
+  code hunk, carry its v3 changes into the README metrics table, and drop its `neonUtilities@4.0.2`
+  pin in `fetch_raw`: the 2026-07-15 snapshot holds 4.0.1, which meets the token floor.
+
+### 2026-12-04 MST - suite `check` and `live` workflows / [Claude]
+
+- `ci.yml` and `regenerate-manifest.yml` are replaced by the suite's `check.yml` (job `check`) and
+  `live.yml` (job `live`). The app's own steps are in `ci/test.sh`, settings in `ci/app.conf` and
+  `ci/packages.txt` (the same 26 packages, snapshot, R 4.5.2 and cache key `vegetation-geo-closure-v7`).
+- `manifest.json` is no longer compared byte for byte with a rebuild. File checksums are checked
+  against the files (`node ci/manifest.mjs fix` repairs them); package names, versions and sources
+  are compared with a fresh build. `scripts/verify_manifest.R` still runs on the committed file.
+- `data/search_index.rds` is compared with a rebuild as R objects, not bytes.
+- Dropped: the OpenBLAS probe, the exact-revision proof, the build-twice steps, the offline source
+  step (the shared step starts the app instead), `git diff --check` and the derived-bytes artifact.
+  `scripts/test_build_script_portability.R` no longer reads `ci.yml`.
+- `live` has no build identity to read, so it compares the `www/` files Connect serves with
+  `manifest.json` (16 files matched on 2026-12-04). A failure opens "Production health: Vegetation
+  Structure post-deploy check failed".
+- `refresh-data.yml` is unchanged.
+
+### 2026-12-04 MST - `live` proves the served revision / [Claude]
+
+- The first page now carries `<meta name="neon-app-revision">` with the md5 of `manifest.json`
+  (`APP_REVISION` in `global.R`, the tag in `ui.R`), as Mosquito Pulse does. `ci/app.conf` sets
+  `REVISION_META=neon-app-revision`, so `live` fails until Connect serves the merged commit's
+  manifest, not only its `www/` files. This supersedes the "no build identity" line in the entry above.
+
+### 2026-12-04 MST - #19 merged with `main` (suite CI, README, MIT) / [Claude]
+
+- **Scope:** merge commit of `origin/main` (`402f4da`) into `claude/veg-contract-v3` at the promotion
+  commit `9340869`, so the promoted family keeps its validated parent. No bundle, index, ledger,
+  curation file or estimator changed; `data/` and `data-sample/` are byte-identical to `9340869`.
+- **CI:** `main`'s files win. `ci.yml` stays deleted; the PR's `post-deploy.yml` is dropped because
+  `live.yml` checks the served revision (the `ddl-build-digest` meta and `scripts/check_build_digest.py`
+  stay for a manual check). Every file under `ci/` and `.github/workflows/` equals `origin/main` except
+  `ci/test.sh` (the inspector hash re-pinned to `c5193f55…11d4`, as the PR did in `ci.yml`) and
+  `refresh-data.yml` (the `skip_download` contract id and its description read v3). The PR's fetch
+  summary step, 35-day retention and `neonUtilities@4.0.2` fetch pin are not carried: the fetch lane now
+  resolves from the 2026-07-15 snapshot, which holds 4.0.1, the token floor. The next official
+  candidate will record `neonUtilities=4.0.1` in its fetch runtime; the raw digest is the check.
+- **Code:** `server.R` (4 hunks) and `ui.R` (2) take the v3 side, which already carries main's em-dash
+  fixes; `ui.R` keeps both meta tags (`ddl-build-digest` and `neon-app-revision`).
+- **Docs:** README is main's version with the v3 rules folded into "How the numbers work", the
+  walkthrough's HARV and SRER change numbers, the v3 build in "Data" and the contract rule in deploys.
+  DEPLOY, RELEASE-CHECKLIST, project-status and data-bundling-pattern name `live`, `check` and
+  `ci/test.sh` instead of the removed workflows. `manifest.json` is main's with `node ci/manifest.mjs fix`
+  (packages identical to main; adds `R/build_receipt.R` and `R/neon_issue_log.R`; terra 1.8-50,
+  no neonUtilities).
+- **Next action:** the lead decides when #19 merges (the Atlas v3 adapter question is open).

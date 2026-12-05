@@ -157,6 +157,10 @@ function smtLoadDone() {
     try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
   }
   smtLastFocus = null;
+  // An opened place starts at its name and hero, wherever the picker sat on
+  // the page. A refused load keeps the picker in view.
+  var tabs = document.getElementById("mainTabsWrap");
+  if (wasOpen && tabs && tabs.getClientRects().length) window.scrollTo(0, 0);
 }
 
 // The overlay has no interactive choices: while its aria-modal dialog is open,
@@ -185,7 +189,7 @@ function vegTour() {
     { element: ".living-poster-app", popover: { title: "A living record", side: "bottom",
         description: "This app follows <b>tagged woody plants</b>: trees and shrubs that NEON crews measure again over time." } },
     { element: ".map-picker-wrap", popover: { title: "Pick a place", side: "top",
-        description: "Tap any dot for a short place card, then choose <b>Open this place</b>." } },
+        description: "Tap any dot for a short place card, then choose <b>Explore this site</b>." } },
     { element: ".select-panel-compact", popover: { title: "Or type a name", side: "top",
         description: "Search by site code, place, or state. There is only one choice to make." } },
     { element: "#searchNetworkBtn", popover: { title: "No place required", side: "left",

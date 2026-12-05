@@ -767,7 +767,7 @@ server <- function(input, output, session) {
     pre  <- if (st$n_plots < 3) "Preliminary (few plots): " else ""
     se_ba <- if (is.finite(st$ba_se)) sprintf(" ±%s SE", fmt_num(st$ba_se)) else ""
     se_d  <- if (is.finite(st$density_se)) sprintf(" ±%s", fmt_count(st$density_se)) else ""
-    scope <- if (identical(sp$type, "shrubland")) "shrubs (basal diameter)" else "trees ≥10 cm DBH"
+    scope <- if (identical(sp$type, "shrubland")) "shrubs and saplings, basal diameter" else "trees ≥10 cm DBH"
     # Largest measured contributor within this channel; no ecological dominance claim.
     ss <- species_structure(rv$snap, rv$plots, sp)
     dom_txt <- if (!is.null(ss) && nrow(ss) && is.finite(ss$ba_m2_ha[1]) && sum(ss$ba_m2_ha, na.rm = TRUE) > 0)
@@ -833,7 +833,7 @@ server <- function(input, output, session) {
               "Lost track / removed" = "#c2b280", "Other / unknown" = DDL$muted)
     ss$lab <- as.character(ss$cls)
     plot_ly(ss, labels = ~lab, values = ~n, type = "pie", hole = 0.55, sort = FALSE,
-      marker = list(colors = unname(cols[ss$lab])), textinfo = "label+percent",
+      marker = list(colors = unname(cols[ss$lab])), texttemplate = "%{label}<br>%{percent:.1%}",
       hovertemplate = paste0("%{label}<br>%{value} ", sp$nouns, "<extra></extra>")) %>%
       plotly_theme(legend = FALSE) %>% plotly::layout(showlegend = FALSE)
   })
@@ -1252,7 +1252,10 @@ server <- function(input, output, session) {
       cap_tbl,
       p(class = "qc-cap-note", style = "margin-top:8px", bs_icon("info-circle"),
         sprintf(" A flag means “verify against the field record”, not “wrong”. %s are remeasured every few years, so gaps are normal.", SZ$Nouns)))
-    tcstat <- function(v, l) div(class = "tc-stat", div(class = "tc-stat-v", v), div(class = "tc-stat-l", l))
+    tcstat <- function(v, l) {
+      if (identical(l, "events") && isTRUE(v == 1)) l <- "event"   # "1 event", not "1 events"
+      div(class = "tc-stat", div(class = "tc-stat-v", v), div(class = "tc-stat-l", l))
+    }
     tcard <- div(class = "tradingcard-wrap",
       div(id = "treeCardNode", class = "trade-card", `data-short` = short_tree(id),
           style = sprintf("--rc:%s", tier_col),
@@ -1272,7 +1275,7 @@ server <- function(input, output, session) {
       div(class = "tc-toolbar",
         tags$button(class = "tc-save-btn", type = "button", onclick = "smtSaveTreeCard()",
                     bsicons::bs_icon("download"), " Save card (PNG)"),
-        tags$span(class = "tc-hint", "A shareable tree card, downloads as a PNG")))
+        tags$span(class = "tc-hint", "A shareable plant card, downloads as a PNG")))
     div(tcard, body, div(class = "qc-toolbar",
       tags$button(class = "smt-snap-btn", type = "button", onclick = "smtSaveQcCard()", bsicons::bs_icon("download"), " Save QC record (PNG)"),
       downloadButton("treeCsv", "Download tree data (CSV)", class = "smt-clear-btn")))
@@ -1608,7 +1611,7 @@ server <- function(input, output, session) {
                          species = dplyr::first(.data$scientificName), .groups = "drop")
       b <- b[order(-b$events, -b$yrs), ]
       data.frame(id = plant_key_vec(b), tree = short_tree(b$individualID), species = b$species,
-                 value = b$events, unit = "events", stringsAsFactors = FALSE)
+                 value = b$events, unit = ifelse(b$events == 1L, "event", "events"), stringsAsFactors = FALSE)
     } else {
       col <- if (identical(metric, "tallest")) "height" else sp$col
       d <- size_screened(one, if (identical(metric, "tallest")) "height" else "diameter")
@@ -1777,7 +1780,7 @@ server <- function(input, output, session) {
       return(div(class = "search-empty", bs_icon("search"), " Pick a species above to see where it was recorded in a supported sampled channel."))
     h <- taxon_hits(); n <- nrow(SI_SITES %||% data.frame())
     div(class = "search-count",
-      tags$b(sprintf("%d", dplyr::n_distinct(h$site))), sprintf(" of %d sites · %d channel rows", n, nrow(h)),
+      tags$b(sprintf("%d", dplyr::n_distinct(h$site))), sprintf(" of %d sites · %d channel row%s", n, nrow(h), if (nrow(h) == 1L) "" else "s"),
       tags$span(class = "sc-taxon", sprintf(" · %s", input$taxonPick)))
   })
 
@@ -1826,9 +1829,8 @@ server <- function(input, output, session) {
   output$threshSliderUI <- renderUI({
     d <- thresh_base(); req(!is.null(d), nrow(d) > 0)
     needs_channel <- (input$threshMetric %||% "ba_ha") %in% c("ba_ha", "biggest")
-    if (needs_channel && identical(input$threshType %||% "all", "all"))
-      return(div(class = "search-empty", bs_icon("arrow-left-right"),
-        " Choose Tree DBH or Shrub & sapling basal before filtering a channel-specific area or diameter measure."))
+    # The count line below the controls says which channel to pick.
+    if (needs_channel && identical(input$threshType %||% "all", "all")) return(NULL)
     col <- thresh_col(input$threshMetric %||% "ba_ha")
     v <- suppressWarnings(as.numeric(d[[col]])); v <- v[is.finite(v)]
     if (!length(v)) return(NULL)

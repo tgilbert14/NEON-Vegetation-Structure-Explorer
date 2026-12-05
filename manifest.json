@@ -395,11 +395,13 @@
         "Repository": "RSPM",
         "Date/Publication": "2026-05-16 08:10:07 UTC",
         "Built": "R 4.5.0; ; 2026-05-17 05:05:43 UTC; unix",
+        "RemotePkgRef": "bslib@0.11.0",
         "RemoteType": "standard",
-        "RemotePkgRef": "bslib",
+        "RemoteEtag": "\"e7dd151c1f6ba8d31d6cb7dc200d9706\"",
+        "RemotePackaged": "TRUE",
         "RemoteRef": "bslib",
         "RemoteRepos": "https://packagemanager.posit.co/cran/__linux__/jammy/2026-07-15",
-        "RemotePkgPlatform": "x86_64-pc-linux-gnu-ubuntu-22.04",
+        "RemotePkgPlatform": "source",
         "RemoteSha": "0.11.0"
       }
     },
@@ -1066,7 +1068,7 @@
         "Maintainer": "Jennifer Bryan <jenny@posit.co>",
         "Repository": "RSPM",
         "Date/Publication": "2026-04-17 05:11:01 UTC",
-        "Built": "R 4.5.0; x86_64-pc-linux-gnu; 2026-08-12 19:36:33 UTC; unix",
+        "Built": "R 4.5.0; x86_64-pc-linux-gnu; 2026-12-01 16:28:07 UTC; unix",
         "RemoteType": "standard",
         "RemotePkgRef": "glue",
         "RemoteRef": "glue",
@@ -3236,7 +3238,7 @@
       "checksum": "f1724cfbdaea2c252f9dba1c9dd5c042"
     },
     "global.R": {
-      "checksum": "fc6e960ca23b33b7d8a924338c804953"
+      "checksum": "3bb5ca1171a9153dbff9d14fddf2e8f5"
     },
     "R/build_receipt.R": {
       "checksum": "d4155698bc2389ce721b32af090c847c"
@@ -3251,22 +3253,22 @@
       "checksum": "3be33718165525e8847f5b1cb7afe0c4"
     },
     "R/site_metadata.R": {
-      "checksum": "94b992239dd8e82983f9689704ac1dda"
+      "checksum": "bf92aefbf1a623a35dda3119f1890442"
     },
     "R/size_plausibility.R": {
-      "checksum": "a3abe8ae63e9a2420e77c484516de396"
+      "checksum": "ba80bb0d6b85ff9c118419ba3cb93bf9"
     },
     "R/veg_helpers.R": {
-      "checksum": "9e088a72b3b7ba379d4f6a0daa10e4e4"
+      "checksum": "255abfcabcc0e790823237a1a77a960a"
     },
     "server.R": {
-      "checksum": "a49ee5ae23cd0def101c201bde93cc49"
+      "checksum": "a3e2465d6ae31d342d470a14ac8da8d0"
     },
     "ui.R": {
-      "checksum": "1ff241d47ea3b7d765fb00678f16ac07"
+      "checksum": "ccc8a9bb47a9eee07ddb313c8d1f1cd4"
     },
     "www/app.js": {
-      "checksum": "1c47bad48977a50265352fa905b83360"
+      "checksum": "79cf712c696ae57e3a9d4ad5c36a44e3"
     },
     "www/assets/vegetation-living-poster-840.webp": {
       "checksum": "bb9ba65433b1c0aee8a0563b3fbd4b57"
@@ -3284,7 +3286,7 @@
       "checksum": "9ab19bd59c29ee70aaeff0e1df59aff6"
     },
     "www/veg.css": {
-      "checksum": "b81f1e7e95305b2e2705d5462be8b95a"
+      "checksum": "c0318c2f52092cde0c8ba6ba514b7462"
     },
     "www/vendor/driver/driver.css": {
       "checksum": "9a7949052a7f506e86cc0fe3b6bf1733"

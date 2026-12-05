@@ -133,9 +133,9 @@ box only with an attached exact receipt.
 
 ### Every merge to main (post-merge)
 
-- [ ] The `Post-deploy revision check` run for the merge commit is green: the
-      live `ddl-build-digest` equals the digest computed from that commit's
-      `manifest.json`.
+- [ ] The `live` run for the merge commit is green: the live
+      `neon-app-revision` equals the md5 of that commit's `manifest.json` and
+      its `www/` files match.
 - [ ] Map tiles on the live app load from `basemaps.cartocdn.com`, not
       `arcgisonline.com` (the Esri fallback means `CARTO_BASEMAP_KEY` is unset).
 - [ ] axe on the live app at 375 px and 1440 px passes `document-title` and

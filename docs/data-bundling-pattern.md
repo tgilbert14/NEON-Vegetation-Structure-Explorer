@@ -128,7 +128,7 @@ place. The old public family remains recoverable until the complete replacement
 has passed review and merge.
 
 `skip_download=true` is intentionally narrow: it revalidates a previously
-promoted v2 family while preserving that family's exact source receipt. It
+promoted v3 family while preserving that family's exact source receipt. It
 rejects the legacy family and must not stamp a new vintage, release, DOI, or
 source digest.
 

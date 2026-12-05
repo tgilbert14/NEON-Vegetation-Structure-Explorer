@@ -41,12 +41,12 @@ requireText(/Tagged\.[\s\S]{0,120}Measured\.[\s\S]{0,120}Still changing\./i,
   "Living Poster hook is missing");
 requireText(/Follow real trees and shrubs through years of change\./i,
   "Living Poster promise is missing");
-if (/Editorial illustration—not a field photograph or data record\./i.test(html) ||
+if (/Editorial illustration\u2014not a field photograph or data record\./i.test(html) ||
     /<figcaption\b[^>]*class=["'][^"']*art-note/i.test(html) ||
     /\.art-note\b/.test(html)) {
   fail("Pages poster must omit redundant illustration-badge markup and CSS");
 }
-if (/Editorial illustration—not a field photograph or data record\./i.test(shinyUi) ||
+if (/Editorial illustration\u2014not a field photograph or data record\./i.test(shinyUi) ||
     /tags\$figcaption\s*\(/.test(shinyUi)) {
   fail("in-app poster must omit the redundant visible illustration badge");
 }
