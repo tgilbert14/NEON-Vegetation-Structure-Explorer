@@ -71,3 +71,8 @@
   from cran.rstudio.com (the committed receipt says 4.0.1) and saved them to a cache on main. Prove a fetch
   lane's `cran:` on paper against the snapshot's PACKAGES index (R 4.5.2 on 2026-07-15: 46 packages,
   neonUtilities 4.0.1, highest R floor 4.2) and roll its cache key with the others.
+- [2026-12-04] neonize · confirmed · Merging a long-held science PR onto a base whose CI moved: take main's
+  ci/ and workflows byte for byte, carry the PR's pins into the app-owned ci/test.sh, rebuild manifest.json
+  from main's package records with `node ci/manifest.mjs fix`, and `git diff --quiet <promotion> -- data
+  data-sample` to prove the promoted bundles did not move. Recompute the PR's "before" column too: #19's
+  default-channel "19 / 18 / 5" for v2 did not match main's committed index (4 / 33 / 5).

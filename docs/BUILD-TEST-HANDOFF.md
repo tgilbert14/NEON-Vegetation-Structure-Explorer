@@ -1243,4 +1243,14 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
   `ci/test.sh` instead of the removed workflows. `manifest.json` is main's with `node ci/manifest.mjs fix`
   (packages identical to main; adds `R/build_receipt.R` and `R/neon_issue_log.R`; terra 1.8-50,
   no neonUtilities).
-- **Next action:** the lead decides when #19 merges (the Atlas v3 adapter question is open).
+- **Verified (this Mac, R 4.5.2, 2026-12-04):** `bash ci/local.sh` passes on the merge. The app on
+  port 7416 loaded SRER, HARV and STEI on all nine tabs at 1440 and 390 px with zero console errors,
+  no Shiny error and no horizontal overflow. The PR's v3 numbers reproduce from the merged tree, except
+  GUAN's "1" held-invalid tree event, which is 1 after 2020-03-10 and 5 in all events. Main's committed
+  v2 index defaults 4 tree / 33 shrub / 5 unavailable, not the PR's 19 / 18 / 5. The Atlas adapter on
+  `master` (`b2cf4de`) reads the v3 family and gives the same `veg_ba_ha` as on v2 at all 41 Atlas sites.
+- **Open, not fixed here:** `tree_growth()`, `tree_qc_flags()` and `tree_qc_site()` still test
+  `grepl("Dead|Downed")`, which matches "Lost, presumed dead" (resurrection and QC paths; mortality uses
+  the exact-token map). SOAP has no disturbance label, so its 6.06 %/yr tree mortality (2015 to 2023)
+  includes the 2020 Creek Fire without a note.
+- **Next action:** the lead decides when #19 merges.
