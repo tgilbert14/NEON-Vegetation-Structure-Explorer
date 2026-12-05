@@ -40,11 +40,11 @@
 - [2026-10-21] neonize · confirmed · Screen size spikes on live heights only: snapped and standing-dead
   boles read 1-2 m after a 15 m live record (dozens of false spikes at HARV), and lettered secondary
   boles under 10 cm legitimately carry the whole tree's height, so the height/DBH rule starts at 10 cm.
-- [2026-12-04] neonize · confirmed · A bare package name in setup-r-dependencies lets pak take the newest build
-  from the moving https://cran.rstudio.com fallback even when RSPM is a dated snapshot, and write_manifest.R's
-  moving-repository gate then fails the lane (refresh 47115893633 on 2026-12-03: shiny 1.15.0, rsconnect
-  1.12.0; bslib 0.12.0 in August). Pin every direct package to the version the committed manifest records, in
-  every manifest-producing lane at once, and roll the closure cache key in the same commit.
+- [2026-12-04] neonize · confirmed · setup-r adds a moving CRAN mirror beside the dated RSPM snapshot, and pak
+  takes the newest version of any unpinned direct package from it, so write_manifest.R's moving-repository
+  gate fails the lane (refresh 47115893633 on 2026-12-03: shiny 1.15.0, rsconnect 1.12.0; bslib 0.12.0 in
+  August). Set `cran:` to the workflow's dated snapshot on every setup-r step and roll the cache keys; do not
+  pin the leaking package (this repo first pinned all direct packages, then switched per the suite ruling).
 - [2026-12-04] neonize · gap · Leaflet-R markers added with clusterOptions are not in
   layerManager.getLayer('marker', id). A headless map-popup test reads
   layerManager.getLayer('cluster', <clusterId>).clusterLayerStore._layers[<layerId>] and opens it inside

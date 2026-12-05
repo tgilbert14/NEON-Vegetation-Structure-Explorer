@@ -1064,9 +1064,12 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
 - **Refresh failure:** scheduled run `47115893633` (2026-12-03) passed `probe_token` and `fetch_raw`,
   then failed in `build_candidate` at the moving-repository gate: the bare names `shiny` and
   `rsconnect` resolved 1.15.0 and 1.12.0 from `https://cran.rstudio.com` instead of the 2026-07-15
-  snapshot. CI, the refresh build lane and the manual regeneration lane now pin every direct package
-  to the version the committed manifest records (`rsconnect` from its 1.11.2 archive tarball), and the
-  cache rolls to `vegetation-geo-closure-v6`. There is no December candidate. The schedule pins
+  snapshot, because `setup-r` adds a moving CRAN mirror beside the dated snapshot. Per the suite
+  ruling (proven on Small Mammal #102), every `setup-r` step in CI, both refresh lanes and the manual
+  regeneration now sets `cran:` to the 2026-07-15 snapshot, and the cache keys roll
+  (`vegetation-geo-closure-v7`, `vegetation-release-fetch-r452-2026-07-15-v2`). This branch first
+  pinned every direct package instead (`11e6cd5`); `7354f40` drops those pins and restores main's
+  package lists. There is no December candidate. The schedule pins
   RELEASE-2026, so the missed run would have rebuilt the same release and no data is lost; the next
   scheduled run is 2027-01-03 13:17 UTC, or the lead dispatches one after this merges.
 - **Refresh contract (unchanged):** artifact-only. Every job reads only; there is no review branch,
