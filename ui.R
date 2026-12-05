@@ -64,7 +64,7 @@ ui <- bslib::page_fillable(
         actionButton("pickBiggest", tagList(bs_icon("circle-fill"), " Biggest"), class = "btn-outline-dark btn-sm pick-chip"),
         actionButton("pickTallest", tagList(bs_icon("arrows-vertical"), " Tallest"), class = "btn-outline-dark btn-sm pick-chip"),
         actionButton("pickFastest", tagList(bs_icon("graph-up-arrow"), " Most positive change"), class = "btn-outline-dark btn-sm pick-chip"),
-        actionButton("surpriseBtn", tagList(bs_icon("dice-5-fill"), " Surprise me"), class = "btn-outline-dark btn-sm")))
+        actionButton("surpriseBtn", tagList(bs_icon("dice-5-fill"), " Surprise me"), class = "btn-outline-dark btn-sm pick-chip")))
   )),
 
   div(id = "splash",

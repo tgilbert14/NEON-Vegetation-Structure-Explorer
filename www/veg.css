@@ -123,7 +123,8 @@ button.qc-flag:hover { transform: translateX(2px); box-shadow: 0 3px 12px var(--
 
 /* ---- sidebar quick-pick chips (Biggest / Tallest / Fastest) ----------- */
 .pick-chips { display: flex; gap: 6px; margin: 8px 0 8px; }
-.pick-chip { flex: 1 1 0; min-width: 0; font-size: 12px !important; padding: 5px 4px !important; }
+/* each chip sizes to its one-line label, so no chip wraps into a three-line block */
+.pick-chip { flex: 0 1 auto; white-space: nowrap; font-size: 12px !important; padding: 5px 12px !important; }
 
 /* Physical-channel switch: dual-channel sites expose both measurements rather
    than presenting the default channel as a vegetation-type classification. */
@@ -181,6 +182,15 @@ button.qc-flag:hover { transform: translateX(2px); box-shadow: 0 3px 12px var(--
 .leader-cats .form-check-input:focus-visible + .form-check-label,
 .leader-cats .radio-inline:has(input:focus-visible) > span {
   outline: 3px solid var(--sky); outline-offset: 2px; }
+/* One pill per option: the label is only a wrapper. Without this, the shared
+   label border and bslib's inline-radio padding draw a second, offset ring. */
+.leader-cats .shiny-options-group .radio-inline { padding: 0; border: 0; background: transparent; }
+.leader-cats .shiny-options-group .radio-inline:has(input:checked) { background: transparent; }
+.leader-cats .radio-inline:not(:has(input:checked)):hover > span { background: #eef2ec; color: var(--pine); }
+[data-bs-theme="dark"] .leader-cats .radio-inline:not(:has(input:checked)):hover > span { background: #1f302d; }
+/* Search mode: centre each radio on its label (bslib pins it to the first text line). */
+.search-mode .shiny-options-group .radio-inline { position: relative; padding-left: 1.7rem; }
+.search-mode .radio-inline input[type=radio] { position: absolute; left: 0; top: 50%; margin: 0; transform: translateY(-50%); }
 
 /* hero count-up uses the shared .count-up engine from app.js. The .hero-stat
    info-boxes are styled dark in BOTH modes by the premium block in styles.css
@@ -410,6 +420,7 @@ body {
 .source-gap-details > summary { cursor: pointer; min-height: 24px; color: #5a4608; font-weight: 750; }
 .source-gap-details[open] > summary { margin-bottom: 4px; }
 .source-gap-details .source-gap-download { margin-top: 8px; }
+.hero-band .source-gap-note { margin-bottom: 12px; }   /* keep the note off the headline cards */
 [data-bs-theme="dark"] .source-gap-details > summary { color: #ffe08a; }
 [data-bs-theme="dark"] .source-gap-note { color: #ffeab7; background: #3f3214; border-color: #8e7424; }
 [data-bs-theme="dark"] .source-gap-title,
