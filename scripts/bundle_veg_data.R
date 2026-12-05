@@ -800,10 +800,12 @@ vst_taxa_index <- function(snapshot, site) {
   by_plot <- records %>%
     dplyr::group_by(.data$taxon_label, .data$plotID) %>%
     dplyr::summarise(
+      # Row-wise first: a later summarise expression would read the modal
+      # scientificName instead of each row's (neon-suite lint L13).
+      is_species = any(.data$is_species %in% TRUE & vst_nonblank(.data$scientificName)),
       scientificName = vst_mode_chr(.data$scientificName),
       taxonID = vst_mode_chr(.data$taxonID),
       taxonRank = vst_mode_chr(.data$taxonRank),
-      is_species = any(.data$is_species %in% TRUE & vst_nonblank(.data$scientificName)),
       family = vst_mode_chr(.data$family),
       stems = dplyr::n(),
       individuals = dplyr::n_distinct(.data$plant_key),

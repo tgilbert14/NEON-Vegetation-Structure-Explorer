@@ -158,7 +158,3 @@ vst_size_screen <- function(trees, rules = VST_SIZE_SCREEN_RULES) {
              size_diameter_reference_cm = round(spike_d$reference, 2),
              stringsAsFactors = FALSE)
 }
-
-vst_size_plausible <- function(trees, rules = VST_SIZE_SCREEN_RULES) {
-  vst_size_screen(trees, rules)$size_plausible
-}

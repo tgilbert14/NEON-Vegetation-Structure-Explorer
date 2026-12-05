@@ -40,3 +40,21 @@
 - [2026-10-21] neonize · confirmed · Screen size spikes on live heights only: snapped and standing-dead
   boles read 1-2 m after a 15 m live record (dozens of false spikes at HARV), and lettered secondary
   boles under 10 cm legitimately carry the whole tree's height, so the height/DBH rule starts at 10 cm.
+- [2026-12-04] neonize · confirmed · setup-r adds a moving CRAN mirror beside the dated RSPM snapshot, and pak
+  takes the newest version of any unpinned direct package from it, so write_manifest.R's moving-repository
+  gate fails the lane (refresh 47115893633 on 2026-12-03: shiny 1.15.0, rsconnect 1.12.0; bslib 0.12.0 in
+  August). Set `cran:` to the workflow's dated snapshot on every setup-r step and roll the cache keys; do not
+  pin the leaking package (this repo first pinned all direct packages, then switched per the suite ruling).
+- [2026-12-04] neonize · gap · Leaflet-R markers added with clusterOptions are not in
+  layerManager.getLayer('marker', id). A headless map-popup test reads
+  layerManager.getLayer('cluster', <clusterId>).clusterLayerStore._layers[<layerId>] and opens it inside
+  zoomToShowLayer with a timeout fallback; otherwise every clustered site reports "no layer".
+- [2026-12-04] neonize · gap · DP1.10098 plantStatus "Lost, presumed dead" (3,814 rows at 36 sites) matches both
+  grepl("Dead") and grepl("Lost") in R/veg_helpers.R, so it counts as a death although the science contract
+  censors lost fates. Under the current rules it moves three shrub mortality rates (HEAL, MLBS, WREF) and three
+  status snapshots. Decode plantStatus with one exact-token map; the ruling is cedar's.
+- [2026-12-04] neonize · gap · The moving CRAN mirror also reaches a data-fetch lane, where CI and skip_download
+  never look: refresh 47115893633's fetch_raw passed after building neonUtilities 4.1.1 and arrow 26.0.1.1
+  from cran.rstudio.com (the committed receipt says 4.0.1) and saved them to a cache on main. Prove a fetch
+  lane's `cran:` on paper against the snapshot's PACKAGES index (R 4.5.2 on 2026-07-15: 46 packages,
+  neonUtilities 4.0.1, highest R floor 4.2) and roll its cache key with the others.
