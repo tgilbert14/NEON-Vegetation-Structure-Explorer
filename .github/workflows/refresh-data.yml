@@ -125,6 +125,10 @@ jobs:
         with:
           r-version: '4.5.2'
           use-public-rspm: false
+          # Resolve every package from the dated snapshot only. Without this,
+          # setup-r adds a moving CRAN mirror and pak takes the newest version
+          # of any unpinned direct package (shiny 1.15.0, 2026-11-20).
+          cran: https://packagemanager.posit.co/cran/__linux__/jammy/2026-07-15
 
       - name: Install fetch-only closure
         uses: r-lib/actions/setup-r-dependencies@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2
@@ -132,7 +136,7 @@ jobs:
           packages: neonUtilities, arrow, digest, jsonlite
           pak-version: stable
           dependencies: '"hard"'
-          cache-version: vegetation-release-fetch-r452-2026-07-15-v1
+          cache-version: vegetation-release-fetch-r452-2026-07-15-v2
           cache: always
           install-pandoc: 'false'
           install-quarto: 'false'
@@ -211,22 +215,20 @@ jobs:
         with:
           r-version: '4.5.2'
           use-public-rspm: false
+          # Resolve every package from the dated snapshot only. Without this,
+          # setup-r adds a moving CRAN mirror and pak takes the newest version
+          # of any unpinned direct package (shiny 1.15.0, 2026-11-20).
+          cran: https://packagemanager.posit.co/cran/__linux__/jammy/2026-07-15
 
       - name: Install pinned build, runtime, and verification closure
         uses: r-lib/actions/setup-r-dependencies@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2
         with:
-          # Pin every direct package to the version the reviewed manifest
-          # records. A bare name lets pak take a newer build from the moving
-          # https://cran.rstudio.com fallback (bslib 0.12.0 in August 2026,
-          # shiny 1.15.0 on the 2026-12-03 run), which fails the moving-repository
-          # gate. rsconnect is build-only and stays at the 1.11.2 that wrote the
-          # committed manifest.
+          # Keep bslib at the manifest-reviewed 0.11.0 instead of pak's moving
+          # CRAN fallback; the rolled cache cannot restore the prior closure.
           packages: >
-            shiny@1.14.0, bslib@0.11.0, bsicons@0.1.2, dplyr@1.2.1, tidyr@1.3.2,
-            stringr@1.6.0, tibble@3.3.1, leaflet@2.2.3, DT@0.34.0, shinyjs@2.1.1,
-            shinycssloaders@1.1.0, RColorBrewer@1.1-3, htmltools@0.5.9,
-            digest@0.6.39, jsonlite@2.0.0, cpp11@0.5.5,
-            url::https://cran.r-project.org/src/contrib/Archive/rsconnect/rsconnect_1.11.2.tar.gz,
+            shiny, bslib@0.11.0, bsicons, dplyr, tidyr, stringr, tibble,
+            leaflet, DT, shinyjs, shinycssloaders, RColorBrewer, htmltools,
+            digest, jsonlite, rsconnect, cpp11,
             url::https://packagemanager.posit.co/cran/2026-07-15/src/contrib/plotly_4.12.0.tar.gz,
             url::https://cran.r-project.org/src/contrib/Archive/terra/terra_1.8-50.tar.gz,
             url::https://packagemanager.posit.co/cran/2026-07-15/src/contrib/sf_1.1-1.tar.gz,
@@ -238,7 +240,7 @@ jobs:
             url::https://packagemanager.posit.co/cran/2026-07-15/src/contrib/sp_2.2-1.tar.gz
           pak-version: stable
           dependencies: '"hard"'
-          cache-version: vegetation-geo-closure-v6
+          cache-version: vegetation-geo-closure-v7
           cache: always
           install-pandoc: 'false'
           install-quarto: 'false'
