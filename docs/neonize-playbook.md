@@ -11,7 +11,7 @@ Anything here beyond this pointer and the app facts below is a stale fork: repor
 
 - Repo `NEON-Vegetation-Structure-Explorer` · watched branch `main` · product `DP1.10098.001`
 - Rung specialist: `cedar`
-- Refresh: `refresh-data.yml` (monthly, day 3) runs read-only jobs and uploads a review artifact; it writes nothing. The manual `regenerate-manifest.yml` pushes regenerated derived bytes to the review branch it was dispatched on and refuses `main`. A person's merge to `main` is the deploy.
+- Refresh: `refresh-data.yml` (monthly, day 3) runs read-only jobs and uploads a candidate artifact (kept 7 days); it writes nothing. A person promotes the artifact onto a pull request branch as one change, `check` runs there, and that person's merge to `main` is the deploy.
 - Local authority files: `docs/SCIENCE-CONTRACT.md` (identity, opportunity, channels, support states), `docs/VEGETATION-SOURCE-RECEIPT.md` (official-release source receipt), `docs/BUILD-TEST-HANDOFF.md` (commands, evidence, session log), `DEPLOY.md` and `docs/RELEASE-CHECKLIST.md` (candidate and release gates), `docs/EXPERT-REVIEW.md` (product-expert review), `docs/DRIVER-KNOWLEDGE-PACKAGE.md` (Driver disposition). The site-picker contract that `R/map_picker.R` points to is canonical §2g.
 
 ## App-specific rules
