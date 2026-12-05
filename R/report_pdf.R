@@ -16,7 +16,7 @@ build_stand_report <- function(file, snap, trees, plots, one, label = "site", sp
   shrub <- identical(spec$type, "shrubland")
   SL <- spec$size_lab
 
-  grDevices::cairo_pdf(file, width = 8.5, height = 11, bg = P$paper)
+  grDevices::cairo_pdf(file, width = 8.5, height = 11, bg = P$paper, onefile = TRUE)
   on.exit(grDevices::dev.off(), add = TRUE)
   old <- graphics::par(no.readonly = TRUE); on.exit(graphics::par(old), add = TRUE)
 
@@ -52,6 +52,15 @@ build_stand_report <- function(file, snap, trees, plots, one, label = "site", sp
   } else {
     graphics::text(50, yb + 3, "Plot estimate held (unsupported / unmatched is not zero).", col = P$muted, cex = 0.9)
   }
+  # The site's own sampling notes sit with the stand numbers; every note and
+  # the visits by year are on page 2 (R/sampling_notes.R, one source of truth).
+  site_code <- meta$site %||% sub(" .*$", "", label)
+  notes <- ok(sampling_notes_for(site_code))
+  own <- if (is.null(notes)) character() else notes$label[notes$site != "all" & notes$kind == "site"]
+  graphics::text(3, 82.3, paste0(
+      if (length(own)) paste0(paste(own, collapse = "; "), ". ") else "",
+      "How this site was sampled, with every dated note: page 2."),
+    col = P$goldink, cex = 0.6, adj = 0)
 
   # ---- section: measured cross-sectional contribution (top taxa) --------
   graphics::text(3, 80, "Composition: measured contribution within this channel", col = P$pine2, cex = 1.0, font = 2, adj = 0)
@@ -138,5 +147,33 @@ build_stand_report <- function(file, snap, trees, plots, one, label = "site", sp
     sprintf("NEON DP1.10098.001 · source SHA-256 %s · unofficial · desertdatalabs@gmail.com",
       substr(meta$source_receipt$raw_source_digest %||% "unverified", 1, 16)),
     col = P$muted, cex = 0.55, adj = 0)
+
+  # ---- page 2: how this site was sampled --------------------------------
+  graphics::plot.new(); graphics::plot.window(xlim = c(0, 100), ylim = c(0, 100))
+  graphics::rect(0, 94, 100, 100, col = P$pine, border = NA)
+  graphics::text(3, 97, sprintf("How %s was sampled (%s)", site_code, spec$channel), col = "#ffffff", cex = 1.25, font = 2, adj = 0)
+  tab <- ok(sampling_effort_table(plots, spec))
+  y <- 91
+  graphics::text(3, y, "Plot visits by year in this channel. Supported visits pass NEON's sampling checks; visits before March 2020 feed growth and mortality only; held visits are unknown, not zero.",
+                 col = P$muted, cex = 0.58, adj = 0)
+  y <- y - 2.6
+  cols_x <- c(3, 18, 33, 52, 72)
+  hdr <- c("Year", "Tower plots", "Distributed plots", "Supported (change only)", "Held")
+  for (j in seq_along(hdr)) graphics::text(cols_x[j], y, hdr[j], col = P$pine2, cex = 0.62, font = 2, adj = 0)
+  if (!is.null(tab) && nrow(tab)) for (i in seq_len(nrow(tab))) {
+    y <- y - 1.7
+    vals <- c(tab$year[i], tab$tower[i], tab$distributed[i],
+              if (tab$change_only[i] > 0) sprintf("%d (%d)", tab$supported[i], tab$change_only[i]) else tab$supported[i],
+              tab$held[i])
+    for (j in seq_along(vals)) graphics::text(cols_x[j], y, vals[j], col = P$ink, cex = 0.6, adj = 0)
+  }
+  y <- y - 3.4
+  graphics::text(3, y, "Dated notes for this site", col = P$pine2, cex = 0.9, font = 2, adj = 0)
+  if (!is.null(notes) && nrow(notes)) for (i in seq_len(nrow(notes))) {
+    lines <- strwrap(sprintf("%s  %s. %s (%s)", format(notes$start[i], "%b %Y"), notes$label[i],
+                             notes$text[i], notes$source_label[i]), width = 120)
+    for (ln in lines) { y <- y - 1.6; graphics::text(3, y, ln, col = P$ink, cex = 0.6, adj = 0) }
+    y <- y - 0.6
+  }
   invisible(TRUE)
 }

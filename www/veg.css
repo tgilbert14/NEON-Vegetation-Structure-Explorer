@@ -558,3 +558,30 @@ button.podium-card { display: block; }
 .issue-chip b { color: var(--bark, #8a5a2b); }
 [data-bs-theme="dark"] .issue-chip { background: rgba(255,255,255,0.04); color: #e7efe9; }
 [data-bs-theme="dark"] .issue-chip b { color: #e0b43a; }
+
+/* "How this site was sampled": one muted line under a chart or banner, and the view itself. */
+.chart-note { margin-top: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.sampling-link { background: none; border: 0; padding: 0; color: var(--bs-link-color, #1f6a63);
+  font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.sampling-link:hover, .sampling-link:focus-visible { color: var(--bs-link-hover-color, #164d48); }
+.sampling-link .bi { margin-right: 2px; }
+.sampling-view p { margin-bottom: 8px; }
+.sampling-table-wrap { overflow-x: auto; max-width: 100%; margin: 6px 0 10px; }
+.sampling-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.sampling-table th, .sampling-table td { padding: 4px 8px; border-bottom: 1px solid var(--bs-border-color, #e1ddcf); text-align: right; }
+.sampling-table th:first-child, .sampling-table td:first-child { text-align: left; }
+.sampling-table th { font-weight: 600; font-size: 12px; }
+.sampling-held { font-size: 13px; }
+.sampling-h { margin: 12px 0 6px; font-weight: 700; }
+.sampling-notes { padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.sampling-notes li { margin-bottom: 6px; }
+.sampling-notes .sn-when { color: var(--muted); font-variant-numeric: tabular-nums; }
+.sn-channel { font-size: 0.75em; font-weight: 400; }
+@media (max-width: 575px) {
+  .sampling-table th, .sampling-table td { padding: 4px 5px; font-size: 12px; }
+}
+.site-note-flag { color: var(--bark, #8a5a2b); font-weight: 600; }
+[data-bs-theme="dark"] .site-note-flag { color: #e0b43a; }
+.fast-dt td, .fast-dt th { white-space: normal; word-break: normal; }
+.fast-dt td .dim { font-size: 11.5px; }
+@media (max-width: 575px) { .fast-dt td, .fast-dt th { padding: 6px 4px !important; font-size: 12px; } }
