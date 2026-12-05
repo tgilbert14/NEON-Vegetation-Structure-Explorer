@@ -180,7 +180,8 @@ If you changed a file the app publishes, `node ci/manifest.mjs fix` updates its 
 
 - **Deploy.** Posit Connect Cloud watches `main`, so a reviewed merge to `main` republishes the app.
   GitHub Pages serves the cover page from `docs/`. After each push to `main`, the `live` workflow waits
-  until Connect serves that commit's `www/` files; a failure opens or updates a production-health issue.
+  until Connect serves that commit: the page's `neon-app-revision` meta must equal the md5 of the commit's
+  `manifest.json`, and its `www/` files must match. A failure opens or updates a production-health issue.
 - **Monthly check.** `refresh-data.yml` runs on the 3rd of each month at 13:17 UTC (06:17 in Arizona) and
   on demand. It checks the `NEON_TOKEN` secret against a NEON data endpoint, pulls the pinned release,
   builds all 42 bundles twice to prove the build is byte-identical, validates them and uploads the result
