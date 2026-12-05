@@ -22,8 +22,8 @@ manifest bytes. Use the exact candidate/promotion workflow in
    `vegetation-release-candidate-<head_sha>-<run_id>`. The workflow has read-only
    repository permissions and cannot create a branch, open a PR, or push.
 4. Download that exact artifact, verify `CANDIDATE-SHA256SUMS.txt`, then promote
-   every ledger-listed path—its complete `data/` family, `data-sample/`, source
-   receipt, indexes, and validator-produced `manifest.json`—and no unlisted
+   every ledger-listed path (its complete `data/` family, `data-sample/`, source
+   receipt, indexes, and validator-produced `manifest.json`) and no unlisted
    artifact-root file onto the same PR branch as one reviewed change.
 5. Require CI, source-family, fixture, parity, offline-source, browser, cover,
    manifest, and image-provenance gates to pass.
