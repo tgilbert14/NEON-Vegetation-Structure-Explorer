@@ -1254,3 +1254,25 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
   the exact-token map). SOAP has no disturbance label, so its 6.06 %/yr tree mortality (2015 to 2023)
   includes the 2020 Creek Fire without a note.
 - **Next action:** the lead decides when #19 merges.
+
+### 2026-12-04 MST - sampling-effort disclosure (runtime only) / [Claude]
+
+- **Scope:** branch `effort/2026-12` from `main` at `29063f2`. No change under `data/`, `data-sample/`,
+  `scripts/curation/`, `scripts/validation/`, the builder, the index builders or workflows.
+- **Changed:** `R/sampling_notes.R` (`SAMPLING_NOTES`, `sampling_notes_for()`,
+  `sampling_effort_table()`); one "How this site was sampled" modal reached from the density, growth and
+  mortality banners and the network chart; the density banner keeps one plot-base sentence; growth and
+  mortality name their plot base and census span; `VEG_GROWTH_MIN_PLOTS` 3 to 5; one exact-token
+  plantStatus map (`VEG_STATUS_MAP`) replaces the three `grepl("Dead|Downed")` calls (closes the open item
+  above); hero counts carry their plots and measured stems; map dots sized by `density_ha`; the network
+  chart compares same-default-channel sites with plot counts; Growth tab phone fixes; PDF page 2 and
+  `sampling_notes.csv` / `sampling_effort_by_year.csv` in the zip. SOAP, JERC and OSBS carry disturbance
+  notes, and SOAP a second one saying its mortality spans the fire (closes the SOAP item above).
+- **Verified (this Mac, R 4.5.2):** `bash ci/local.sh` passes (search index rebuild identical,
+  derived parity, bundle and runtime gates, manifest 72 files). Before/after over all 42 sites x 2
+  channels: no stand, mortality or status-snapshot number moves; growth moves at TEAK, DELA and KONZ
+  (default channel) and seven non-default channels; KONZ tree growth is withheld by the 5-plot floor.
+  Playwright at 1440 and 390 on SRER, SOAP, STEI, HARV: zero console errors, no page-level horizontal
+  overflow, no 0-width widget.
+- **Next action:** the lead reviews draft PR `effort/2026-12`; consider per-channel dot scaling on the
+  map (shrub stems/ha dwarf tree stems/ha).

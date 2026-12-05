@@ -391,13 +391,14 @@ server <- function(input, output, session) {
       "<div class='pm-pop site-pop'>
          <div class='pm-pop-t'>%s %s <span class='sp-code'>(%s)</span></div>
          <div class='pm-pop-s'>%s</div>
-         <div class='pm-pop-n'><b>%s</b> %s &middot; <b>%s</b> species</div>
+         <div class='pm-pop-n'><b>%s</b> %s on %s plots &middot; <b>%s</b> species</div>
          %s
          %s
          <div class='sp-actions'>%s</div>
        </div>",
       emoji, htmltools::htmlEscape(as.character(row$name[1] %||% code)), code, htmltools::htmlEscape(where),
       if (supported) fmt_count(row$n_trees[1]) else "–", noun,
+      if (supported) fmt_count(row$n_plots[1]) else "–",
       if (supported) fmt_count(row$n_species[1]) else "–",
       size_line, support_line, actions))
   }
@@ -456,7 +457,10 @@ server <- function(input, output, session) {
   # popup — the flagship front door. The load now comes from the popup's Explore
   # button (input$siteExplore), so the module no longer drives picked().
   local({
-    mapPickerServer("picker", site_table = site_table, radius_metric = "n_trees",
+    site_table$density_size <- density_size_within_channel(
+      ifelse(site_table$support_status == "supported_sampled_context", site_table$density_ha, NA),
+      site_table$primary_channel)
+    mapPickerServer("picker", site_table = site_table, radius_metric = "density_size",
       color_fn = function(st) ifelse(st$support_status != "supported_sampled_context", "#7b827d",
         ifelse(st$primary_channel %in% "shrub_sapling_basal", DDL$bark, DDL$navy)),
       dash_fn = function(st) ifelse(st$support_status != "supported_sampled_context", "2 4",
@@ -467,18 +471,19 @@ server <- function(input, output, session) {
           "<b>%s</b> · %s, %s<br><b>–</b> live plants · <b>–</b> species<br><b>No supported census; not zero.</b><br><span style='color:#2f8fc4;font-weight:700'>Tap for site details</span>",
           r$site, htmltools::htmlEscape(as.character(r$name %||% r$site)), htmltools::htmlEscape(as.character(r$state %||% ""))))
         sprintf(
-          "<b>%s</b> · %s, %s<br><b>%s</b> %s · <b>%s</b> species<br>tallest %sm · widest %scm<br><span style='color:#2f8fc4;font-weight:700'>Tap for site options</span>",
+          "<b>%s</b> · %s, %s<br><b>%s</b> live stems per hectare (dot size, among %s sites)<br><b>%s</b> %s on %s plots · <b>%s</b> species<br>tallest %sm · widest %scm<br><span style='color:#2f8fc4;font-weight:700'>Tap for site options</span>",
           r$site, htmltools::htmlEscape(as.character(r$name %||% r$site)), htmltools::htmlEscape(as.character(r$state %||% "")),
+          fmt_count(r$density_ha), if (identical(r$primary_channel, "shrub_sapling_basal")) "shrub" else "tree",
           fmt_count(r$n_trees),
           if (identical(r$primary_channel, "shrub_sapling_basal")) "shrubs & saplings" else "trees",
-          fmt_count(r$n_species), fmt_num(r$tallest_m), fmt_num(r$biggest_diam_cm))
+          fmt_count(r$n_plots), fmt_count(r$n_species), fmt_num(r$tallest_m), fmt_num(r$biggest_diam_cm))
       },
       popup_fn = site_popup_html,
       legend_colors = c(DDL$navy, DDL$bark, "#7b827d"),
       legend_labels = c("Tree DBH · solid ring", "Shrub & sapling basal · dashed ring",
                         "Held / unknown · dotted ring"),
       legend_dashes = c("", "7 4", "2 4"),
-      legend_title = "Measurement view")
+      legend_title = "Dot size ranks stems per hectare among sites of the same kind")
   })
 
   # "Explore this site" (popup button OR About-modal footer button) -> load it.
@@ -529,14 +534,61 @@ server <- function(input, output, session) {
   observeEvent(input$goLab,    nav_select("tabs", "lab"))
   observeEvent(input$goSearch, nav_select("tabs", "search"))
 
+  # ---- HOW THIS SITE WAS SAMPLED -------------------------------------------
+  # One view, reached from the density, growth and mortality banners and the
+  # network strip: plot visits by year for the active channel (measured from the
+  # bundle), why plots are held, and this site's dated notes (R/sampling_notes.R).
+  sampling_link <- function() tags$button(type = "button", class = "sampling-link",
+    onclick = "Shiny.setInputValue('samplingView', Date.now(), {priority:'event'})",
+    bs_icon("calendar3", `aria-hidden` = "true"), " How this site was sampled")
+  sampling_modal <- function() {
+    sp <- SP(); site <- rv$site %||% "this site"
+    tab <- sampling_effort_table(rv$plots, sp)
+    notes <- sampling_notes_for(site)
+    held <- held_plot_disclosure(rv$snap, rv$plots, sp, site)
+    rows <- lapply(seq_len(nrow(tab)), function(i) tags$tr(
+      tags$td(tab$year[i]), tags$td(tab$tower[i]), tags$td(tab$distributed[i]),
+      tags$td(if (tab$change_only[i] > 0) sprintf("%d (%d)", tab$supported[i], tab$change_only[i]) else tab$supported[i]),
+      tags$td(tab$held[i])))
+    note_items <- lapply(seq_len(nrow(notes)), function(i) tags$li(
+      tags$span(class = "sn-when", format(notes$start[i], "%b %Y")), " ",
+      tags$b(paste0(notes$label[i], ".")), " ", notes$text[i], " ",
+      tags$a(href = notes$source_url[i], target = "_blank", rel = "noopener", notes$source_label[i])))
+    modalDialog(easyClose = TRUE, size = "l", footer = modalButton("Close"),
+      title = tagList(bs_icon("calendar3"), sprintf(" How %s was sampled", site),
+                      tags$span(class = "sn-channel", sp$channel_label)),
+      div(class = "sampling-view",
+        p(class = "dim", "Plot visits in this channel's records, by NEON field season. Supported visits pass NEON's sampling checks; each plot's latest supported visit feeds the stand values. Visits before March 2020 (in brackets) feed growth and mortality only. Held visits are unknown, not zero."),
+        if (nrow(tab)) div(class = "sampling-table-wrap",
+          tags$table(class = "sampling-table",
+            tags$thead(tags$tr(tags$th("Year"), tags$th("Tower plots"), tags$th("Distributed plots"),
+                               tags$th("Supported (change only)"), tags$th("Held"))),
+            tags$tbody(rows))) else p("No plot visits are recorded for this channel."),
+        if (nzchar(held)) p(class = "sampling-held", held),
+        h6(class = "sampling-h", "Dated notes for this site"),
+        tags$ul(class = "sampling-notes", note_items),
+        p(class = "dim small", sprintf("Notes from NEON's change log for DP1.10098.001 (read %s) and NEON's own plot remarks; the full notes are in the downloads.", SAMPLING_NOTES_RETRIEVED))))
+  }
+  observeEvent(input$samplingView, { req(rv$plots); showModal(sampling_modal()) })
+  # One muted line under a banner or chart: an optional lead sentence, this
+  # site's disturbance-note labels, and the link to the view.
+  sampling_line <- function(lead = NULL) {
+    flags <- sampling_site_flags(rv$site %||% "")
+    div(class = "chart-note", if (!is.null(lead)) paste0(lead, " "),
+        if (length(flags)) tags$span(class = "site-note-flag", paste0(paste(flags, collapse = "; "), ". ")),
+        sampling_link())
+  }
+
   # ---- hero ---------------------------------------------------------------
   output$heroStats <- renderUI({
     one <- rv$one; snap <- rv$snap; if (is.null(one)) return(NULL)
     sp <- SP(); shrub <- identical(sp$type, "shrubland")
     live_snap <- woody_only(live_only(snap), sp)
     woody_sp <- species_level_only(woody_only(one, sp))            # stand species
-    tallest <- smax(size_screened(live_snap, "height")$height)
-    biggest <- smax(woody_only(size_screened(live_snap, "diameter"), sp)[[sp$col]])
+    tall_rows <- size_screened(live_snap, "height")$height
+    big_rows <- woody_only(size_screened(live_snap, "diameter"), sp)[[sp$col]]
+    tallest <- smax(tall_rows); biggest <- smax(big_rows)
+    n_tall <- sum(is.finite(tall_rows) & tall_rows > 0); n_big <- sum(is.finite(big_rows) & big_rows > 0)
     thresh  <- if (shrub) "(any basal stem diameter)" else "≥ 10 cm DBH (the protocol tree threshold)"
     hero <- function(v, l, suf = "", icon, tone, ttl = NULL, click = NULL) {
       attrs <- list(class = paste0("hero-stat hero-", tone, if (!is.null(click)) " hero-click" else ""), title = ttl)
@@ -552,6 +604,8 @@ server <- function(input, output, session) {
     }
     st <- stand_site(snap, rv$plots, sp)
     supported <- !is.null(st)
+    live_lab <- if (supported) sprintf("live %s on %d %s", sp$nouns, st$n_plots, if (st$n_plots == 1L) "plot" else "plots") else paste0("live ", sp$nouns)
+    among <- function(n) sprintf(", among %s measured stems", fmt_count(n))
     div(class = "hero-band",
       div(class = "hero-title",
         bs_icon(if (shrub) "flower2" else "tree-fill"), tags$b(rv$label),
@@ -563,13 +617,13 @@ server <- function(input, output, session) {
       source_gap_notice(),
       separate_table_note(rv$plots, rv$site),
       div(class = "hero-grid",
-        hero(if (supported) nrow(one) else "–", paste0("live ", sp$nouns), icon = if (shrub) "flower2" else "tree", tone = "pine",
-             ttl = sprintf("Live tagged %s %s, one count per individual.", sp$nouns, thresh)),
+        hero(if (supported) nrow(one) else "–", live_lab, icon = if (shrub) "flower2" else "tree", tone = "pine",
+             ttl = sprintf("Live tagged %s %s, one count per individual, on the supported plots behind the stand values. A raw count: more plots find more plants.", sp$nouns, thresh)),
         hero(if (supported) dplyr::n_distinct(woody_sp$scientificName) else "–", "identified woody species", icon = "diagram-3", tone = "sky",
              ttl = sprintf("Identified species among live %s %s. Tap to inspect measured taxon contribution within this channel.", sp$nouns, thresh), click = if (nrow(woody_sp)) "species" else NULL),
-        hero(if (is.finite(tallest)) round(tallest, 1) else "–", "m tallest", icon = "arrows-vertical", tone = "gold",
+        hero(if (is.finite(tallest)) round(tallest, 1) else "–", paste0("m tallest", if (is.finite(tallest)) among(n_tall) else ""), icon = "arrows-vertical", tone = "gold",
              ttl = sprintf("Tallest live %s at the site, among records that pass the size screen (an entry out of line with the plant's own records is flagged in Data quality, not shown here).", sp$noun)),
-        hero(if (is.finite(biggest)) round(biggest, 1) else "–", paste0("cm biggest ", sp$size_lab), icon = "circle", tone = "bark",
+        hero(if (is.finite(biggest)) round(biggest, 1) else "–", paste0("cm biggest ", sp$size_lab, if (is.finite(biggest)) among(n_big) else ""), icon = "circle", tone = "bark",
              ttl = sprintf("Largest live %s by %s, among records whose diameter passes the size screen. Tap to see the biggest.", sp$noun, sp$size_full), click = if (is.finite(biggest)) "biggest" else NULL)))
   })
 
@@ -721,31 +775,44 @@ server <- function(input, output, session) {
           shape, if (!is.na(ratio)) sprintf(" (about %.1f small per large measured stem)", ratio) else "")))
     }
   })
-  # "this site vs the network" — all bundled sites by woody richness, current gold
+  # "this site vs the network": sites whose default channel matches this site's,
+  # by observed woody species. A raw count (more plots and plants find more
+  # species), so each site's plants and plots ride in its hover.
+  network_peers <- reactive({
+    si <- site_table; cur <- rv$site %||% ""
+    if (is.null(si) || !nrow(si) || !"n_species" %in% names(si) || !nzchar(cur)) return(NULL)
+    ch <- si$primary_channel[si$site == cur]
+    if (!length(ch) || !ch[1] %in% c("tree_dbh", "shrub_sapling_basal")) return(NULL)
+    cols <- intersect(c("site", "name", "n_species", "n_trees", "n_plots", "primary_channel"), names(si))
+    d <- si[is.finite(si$n_species) & si$primary_channel %in% ch[1], cols, drop = FALSE]
+    if (!nrow(d)) return(NULL)
+    attr(d, "channel") <- ch[1]
+    d
+  })
   output$networkStrip <- renderPlotly({
-    si <- site_table; if (is.null(si) || !nrow(si) || !"n_species" %in% names(si)) return(note_plot("No network index"))
-    cols <- intersect(c("site", "name", "n_species", "n_trees", "n_plots"), names(si))
-    d <- si[is.finite(si$n_species), cols, drop = FALSE]
-    if (!nrow(d)) return(note_plot("No richness data"))
-    d <- d[order(d$n_species), ]; d$site <- factor(d$site, levels = d$site)
-    cur <- rv$site %||% ""
+    d <- network_peers(); if (is.null(d)) return(note_plot("This site's default channel is held, so it has no network comparison"))
+    ch <- attr(d, "channel"); cur <- rv$site %||% ""
+    noun <- if (identical(ch, "shrub_sapling_basal")) "shrubs and saplings" else "trees"
+    d <- d[order(d$n_species), ]
+    d$lab <- sprintf("%s (%d plots)", d$site, as.integer(d$n_plots))
+    d$lab <- factor(d$lab, levels = d$lab)
     d$col <- ifelse(as.character(d$site) == cur, "#ffd24a", DDL$sky)
-    # Raw observed-species count is sampling-effort-confounded (more plots / more
-    # stems find more species). Label it honestly and surface effort (n_trees,
-    # n_plots) in every bar's tooltip so the reader can see what drove the count.
-    eff <- if (all(c("n_trees","n_plots") %in% names(d)))
-      paste0("<br>", format(d$n_trees, big.mark=","), " live plants over ", d$n_plots, " plots (effort varies)")
-      else if ("n_trees" %in% names(d)) paste0("<br>", format(d$n_trees, big.mark=","), " live plants (effort varies)")
-      else ""
-    d$tip <- paste0("<b>", d$site, "</b> · ", d$name, "<br>", d$n_species, " observed woody species", eff,
+    d$tip <- paste0("<b>", d$site, "</b> · ", d$name, "<br>", d$n_species, " observed woody species<br>",
+        format(d$n_trees, big.mark = ","), " live ", noun, " on ", d$n_plots, " plots",
         ifelse(as.character(d$site) == cur, "<br>◀ this site", ""))
-    plot_ly(d, y = ~site, x = ~n_species, type = "bar", orientation = "h",
+    ch_lab <- if (identical(ch, "shrub_sapling_basal")) "shrub & sapling basal channel" else "tree DBH channel"
+    plot_ly(d, y = ~lab, x = ~n_species, type = "bar", orientation = "h",
       marker = list(color = ~col), customdata = ~tip,
       hovertemplate = "%{customdata}<extra></extra>") %>%
       plotly_theme(legend = FALSE) %>%
       plotly::layout(showlegend = FALSE, bargap = 0.22,
-        xaxis = list(title = "Observed woody species (sampling effort varies)"),
+        xaxis = list(title = sprintf("Observed woody species, %s (%d sites)", ch_lab, nrow(d))),
         yaxis = list(title = "", automargin = TRUE, tickfont = list(size = 9)))
+  })
+  output$networkNote <- renderUI({
+    d <- network_peers(); if (is.null(d)) return(NULL)
+    div(class = "chart-note", "A raw species count: sites with more plots and plants find more species. ",
+        sampling_link())
   })
   output$htPlot <- renderPlotly({
     s <- woody_only(live_only(rv$snap), SP()); h <- s$height[is.finite(s$height) & s$height > 0]; if (!length(h)) return(note_plot("No height data"))
@@ -762,7 +829,7 @@ server <- function(input, output, session) {
           "<b>Plot estimate held.</b> The bundled record does not contain a matched, supported ",
           if (identical(sp$type, "shrubland")) "shrub/sapling" else "tree",
           " sampling opportunity with a valid area denominator. That is an unknown/unsupported state, not evidence of zero woody vegetation."))),
-        held_disclosure_tag(sp), source_gap_inline()))
+        held_disclosure_tag(sp), sampling_line(), source_gap_inline()))
     }
     pre  <- if (st$n_plots < 3) "Preliminary (few plots): " else ""
     se_ba <- if (is.finite(st$ba_se)) sprintf(" ±%s SE", fmt_num(st$ba_se)) else ""
@@ -791,14 +858,17 @@ server <- function(input, output, session) {
           fmt_count(dst$density_ha), dst$n_plots))),
         p(class = "dim", "This remains a summary of supported sampled plots, not a wall-to-wall site estimate."))
     }
-    support_txt <- stand_support_message(st, rv$plots, sp)
     # NEON issue-log entries that cover the plot events this estimate uses.
     issue_notes <- veg_issue_notes(rv$site, st$per_plot$date[st$per_plot$supported %in% TRUE],
                                    c("structure", "coverage"))
+    # One sentence on the plot base; why plots are held lives in the sampling view.
+    base_line <- held_plot_base_line(rv$snap, rv$plots, sp, rv$site)
     insight_banner("calculator", tone = "gold",
-      HTML(sprintf("%sAcross <b>%d supported sampled plots</b> (%s): <span class='ci-hero'>%s m²/ha</span>%s measured cross-sectional area, <b>%s stems/ha</b>%s, quadratic mean %s from those means <b>%s cm</b>.%s <span class='dim'>Mean ± plot SE. %s This is not a wall-to-wall inventory.</span>",
-        pre, st$n_plots, scope, fmt_num(st$ba_ha), se_ba, fmt_count(st$density_ha), se_d, sp$size_lab, fmt_num(st$qmd), dom_txt, support_txt)),
-      design_pop, held_disclosure_tag(sp), source_gap_inline(), veg_issue_chips(issue_notes))
+      HTML(sprintf("%sAcross <b>%d supported sampled plots</b> (%s): <span class='ci-hero'>%s m²/ha</span>%s measured cross-sectional area, <b>%s stems/ha</b>%s, quadratic mean %s from those means <b>%s cm</b>.%s <span class='dim'>Mean ± plot SE; not a wall-to-wall inventory.</span>",
+        pre, st$n_plots, scope, fmt_num(st$ba_ha), se_ba, fmt_count(st$density_ha), se_d, sp$size_lab, fmt_num(st$qmd), dom_txt)),
+      design_pop,
+      sampling_line(base_line),
+      source_gap_inline(), veg_issue_chips(issue_notes))
   })
 
   # NEON issue-log entries that cover the supported history behind growth and
@@ -812,7 +882,8 @@ server <- function(input, output, session) {
   output$growthPlot <- renderPlotly({
     sp <- SP(); g <- tree_growth(rv$trees, sp, rv$plots); if (is.null(g) || !nrow(g)) return(note_plot(sprintf("No supported remeasured %s yet for a growth estimate", sp$nouns)))
     gs <- growth_summary(g, rv$plots)
-    if (!identical(gs$status, "reported")) return(note_plot(growth_text(gs, sp)))
+    if (!identical(gs$status, "reported")) return(note_plot(sprintf("Growth is not summarised: %s comparable remeasured %s on %d plots (needs %d on %d).",
+      fmt_count(gs$n_plants), sp$nouns, gs$n_plots, VEG_GROWTH_MIN_PLANTS, VEG_GROWTH_MIN_PLOTS)))
     gg <- g$growth_cm_yr[is.finite(g$growth_cm_yr) & g$growth_cm_yr <= 5 & g$growth_cm_yr >= -2 & !g$mh_change & !(g$short_interval %in% TRUE)]
     plot_ly(x = gg, type = "histogram", nbinsx = 30, marker = list(color = DDL$green),
       hovertemplate = paste0("%{x} cm/yr<br>%{y} ", sp$nouns, "<extra></extra>")) %>%
@@ -825,17 +896,22 @@ server <- function(input, output, session) {
     gs <- growth_summary(g, rv$plots)
     insight_banner(if (identical(gs$status, "reported")) "graph-up" else "info-circle",
       tone = if (identical(gs$status, "reported")) "pine" else "navy",
-      htmltools::htmlEscape(growth_text(gs, sp)), veg_issue_chips(change_issue_notes()))
+      htmltools::htmlEscape(growth_text(gs, sp, rv$plots)), sampling_line(),
+      veg_issue_chips(change_issue_notes()))
   })
   output$statusPlot <- renderPlotly({
     sp <- SP(); ss <- status_summary(rv$snap, sp); if (is.null(ss) || !nrow(ss)) return(note_plot("No status data"))
     cols <- c("Live" = DDL$live, "Dead / standing dead" = DDL$dead,
               "Lost track / removed" = "#c2b280", "Other / unknown" = DDL$muted)
     ss$lab <- as.character(ss$cls)
-    plot_ly(ss, labels = ~lab, values = ~n, type = "pie", hole = 0.55, sort = FALSE,
-      marker = list(colors = unname(cols[ss$lab])), texttemplate = "%{label}<br>%{percent:.1%}",
+    ss$key <- sprintf("%s %.1f%%", ss$lab, 100 * ss$n / sum(ss$n))
+    # Shares sit in a legend under the ring so no label is clipped on a phone.
+    plot_ly(ss, labels = ~key, values = ~n, type = "pie", hole = 0.55, sort = FALSE,
+      marker = list(colors = unname(cols[ss$lab])), textinfo = "none",
       hovertemplate = paste0("%{label}<br>%{value} ", sp$nouns, "<extra></extra>")) %>%
-      plotly_theme(legend = FALSE) %>% plotly::layout(showlegend = FALSE)
+      plotly_theme(legend = TRUE) %>%
+      plotly::layout(showlegend = TRUE, legend = list(orientation = "h", x = 0.5, xanchor = "center", y = -0.05, yanchor = "top"),
+                     margin = list(t = 10, b = 10, l = 10, r = 10))
   })
   # shared so a clicked row maps to the exact plant (DT row index = data index)
   fast_growers <- reactive({
@@ -847,13 +923,18 @@ server <- function(input, output, session) {
   output$fastTable <- DT::renderDT({
     sp <- SP(); g <- fast_growers()
     if (is.null(g)) return(DT::datatable(data.frame(Message = sprintf("No comparable positive diameter-change records for %s yet.", sp$nouns)), rownames = FALSE, options = list(dom = "t")))
-    lab0 <- sprintf("First %s (cm)", sp$size_lab); lab1 <- sprintf("Last %s (cm)", sp$size_lab)
-    df <- data.frame(Plant = short_tree(g$individualID), Plot = g$plotID %||% "–", Species = g$scientificName,
-                     v0 = round(g$d0,1), v1 = round(g$d1,1),
-                     `Annualized change (cm/yr)` = g$growth_cm_yr, check.names = FALSE)
-    names(df)[4:5] <- c(lab0, lab1)
-    DT::datatable(df, rownames = FALSE, selection = "single", class = "leader-dt",
-      options = list(pageLength = 8, dom = "tp", order = list(list(5, "desc"))))
+    # Four columns (plant and plot share one cell, first and last size another)
+    # so the table fits a 390 px phone without scrolling sideways.
+    esc <- htmltools::htmlEscape
+    df <- data.frame(
+      Plant = sprintf("%s<br><span class='dim'>%s</span>", esc(short_tree(g$individualID)), esc(g$plotID %||% "–")),
+      Species = sprintf("<i>%s</i>", esc(ifelse(is.na(g$scientificName), "–", g$scientificName))),
+      size = sprintf("%.1f &rarr; %.1f", g$d0, g$d1),
+      `cm/yr` = round(g$growth_cm_yr, 2), check.names = FALSE)
+    names(df)[3] <- sprintf("%s, first &rarr; last (cm)", sp$size_lab)
+    DT::datatable(df, rownames = FALSE, selection = "single", class = "leader-dt fast-dt", escape = FALSE,
+      options = list(pageLength = 8, dom = "tp", autoWidth = FALSE, order = list(list(3, "desc")),
+                     columnDefs = list(list(className = "dt-right", targets = 2:3))))
   })
   # click a fast-grower row -> open that plant's career (matches the Champions table)
   observeEvent(input$fastTable_rows_selected, {
@@ -902,15 +983,15 @@ server <- function(input, output, session) {
       p <- p %>% add_trace(x = xs, y = yh, type = "scatter", mode = "lines", inherit = FALSE,
         name = "trend", line = list(color = if (is_dark()) "#eaf4ec" else "#16261c", width = 2.5, dash = "dash"),
         hovertemplate = "trend<extra></extra>")
-      sprintf("Observed association: %s (Spearman r = %+.2f, p = %.3f, n = %d)",
-        if (ct$estimate < 0) "larger last-recorded plants had lower changes" else "larger last-recorded plants had higher changes",
+      sprintf("%s<br>Spearman r = %+.2f, p = %.3f, n = %d",
+        if (ct$estimate < 0) "Larger last-recorded plants had lower changes" else "Larger last-recorded plants had higher changes",
         ct$estimate, ct$p.value, nrow(g))
-    } else sprintf("No clear size–change association at this site, shown as scatter only (n = %d)", nrow(g))
+    } else sprintf("No clear size–change association here<br>shown as scatter only, n = %d", nrow(g))
     p %>% plotly_theme(legend = TRUE) %>%
-      plotly::layout(legend = list(orientation = "h", y = -0.25),
-        title = list(text = sub, x = 0, xref = "paper", font = list(size = 12, color = DDL$muted)),
-        margin = list(t = 46),
-        xaxis = list(title = paste0(if (identical(sp$type, "shrubland")) "Basal diameter" else "DBH", " last supported record (cm)")),
+      plotly::layout(legend = list(orientation = "h", x = 0, y = -0.42, yanchor = "top"),
+        title = list(text = sub, x = 0.01, xref = "container", font = list(size = 12, color = DDL$muted)),
+        margin = list(t = 52),
+        xaxis = list(title = list(text = paste0(if (identical(sp$type, "shrubland")) "Basal diameter" else "DBH", ", last record (cm)"), standoff = 8)),
         yaxis = list(title = "Annualized diameter change (cm/yr)", zeroline = TRUE))
   })
 
@@ -923,6 +1004,7 @@ server <- function(input, output, session) {
       HTML(paste0(if (reported) "<b>Compound annual cohort mortality (descriptive).</b> " else "",
                   htmltools::htmlEscape(mt$text),
                   " The live and standing-dead breakdown below is a separate point-in-time snapshot.")),
+      sampling_line(),
       veg_issue_chips(change_issue_notes()))
   })
 
@@ -1398,6 +1480,8 @@ server <- function(input, output, session) {
         " data_dictionary.csv · column definitions, types, units.",
         " qc_report.csv   · every data-quality flag; join plotID + individualID to trees_long.",
         " qc_dictionary.csv · column definitions for qc_report.csv.",
+        " sampling_notes.csv · this site's dated sampling notes (design changes, gaps, disturbances) with NEON's source for each.",
+        " sampling_effort_by_year.csv · plot visits per year for the active channel: tower, distributed, supported (change_only = pre-March-2020 visits that feed growth and mortality only), held.",
         "",
         "NOTES",
         sprintf(" * Active presentation channel: %s; plants are sized by %s.", sp$channel_label, sp$size_full),
@@ -1416,6 +1500,9 @@ server <- function(input, output, session) {
       # back to trees_long; the dictionary is checked against the emitted frame.
       utils::write.csv(qr, file.path(tmp, "qc_report.csv"), row.names = FALSE, na = "")
       utils::write.csv(qcb, file.path(tmp, "qc_dictionary.csv"), row.names = FALSE, na = "")
+      utils::write.csv(sampling_notes_csv(site), file.path(tmp, "sampling_notes.csv"), row.names = FALSE, na = "")
+      eff <- sampling_effort_table(rv$plots, sp); eff <- cbind(site = rep(site, nrow(eff)), channel = rep(sp$channel, nrow(eff)), eff)
+      utils::write.csv(eff, file.path(tmp, "sampling_effort_by_year.csv"), row.names = FALSE, na = "")
       writeLines(readme, file.path(tmp, "README.txt"))
       fs <- list.files(tmp, full.names = TRUE)
       old <- setwd(tmp); on.exit(setwd(old), add = TRUE)

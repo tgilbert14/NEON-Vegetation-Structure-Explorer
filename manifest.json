@@ -3238,7 +3238,7 @@
       "checksum": "f1724cfbdaea2c252f9dba1c9dd5c042"
     },
     "global.R": {
-      "checksum": "3bb5ca1171a9153dbff9d14fddf2e8f5"
+      "checksum": "e0c3f862a3fe1c40c866707edf91969e"
     },
     "R/build_receipt.R": {
       "checksum": "d4155698bc2389ce721b32af090c847c"
@@ -3250,7 +3250,10 @@
       "checksum": "7777a7ba810c0de9e19e71f49b8368f7"
     },
     "R/report_pdf.R": {
-      "checksum": "3be33718165525e8847f5b1cb7afe0c4"
+      "checksum": "c54dd52bf388437963ee5a93c46ebc97"
+    },
+    "R/sampling_notes.R": {
+      "checksum": "965732ac5ada68ce888a65d8d5d60895"
     },
     "R/site_metadata.R": {
       "checksum": "bf92aefbf1a623a35dda3119f1890442"
@@ -3259,13 +3262,13 @@
       "checksum": "ba80bb0d6b85ff9c118419ba3cb93bf9"
     },
     "R/veg_helpers.R": {
-      "checksum": "255abfcabcc0e790823237a1a77a960a"
+      "checksum": "9613b103755e7d057a030cf4d9ef1d26"
     },
     "server.R": {
-      "checksum": "a3e2465d6ae31d342d470a14ac8da8d0"
+      "checksum": "80bcce8a7722070ada41633947cd7049"
     },
     "ui.R": {
-      "checksum": "ccc8a9bb47a9eee07ddb313c8d1f1cd4"
+      "checksum": "58946c71151eb7dbf4a9f6d0ee52af08"
     },
     "www/app.js": {
       "checksum": "79cf712c696ae57e3a9d4ad5c36a44e3"
@@ -3286,7 +3289,7 @@
       "checksum": "9ab19bd59c29ee70aaeff0e1df59aff6"
     },
     "www/veg.css": {
-      "checksum": "c0318c2f52092cde0c8ba6ba514b7462"
+      "checksum": "93659d125a773b5e1e71fe8e3904c009"
     },
     "www/vendor/driver/driver.css": {
       "checksum": "9a7949052a7f506e86cc0fe3b6bf1733"

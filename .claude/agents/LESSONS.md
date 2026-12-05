@@ -76,3 +76,5 @@
   from main's package records with `node ci/manifest.mjs fix`, and `git diff --quiet <promotion> -- data
   data-sample` to prove the promoted bundles did not move. Recompute the PR's "before" column too: #19's
   default-channel "19 / 18 / 5" for v2 did not match main's committed index (4 / 33 / 5).
+- [2026-12-04] cedar · gap · DP1.10098 effort = which plot-events pass the support gate; holding all pre-2020 events (no samplingImpractical) plus whole metric_invalid events leaves growth/mortality on 2–8 annual-subset tower plots and STEI BA on 5 plots; admit supported_legacy_schema and drop rows not events. (Contract v3 did the first; the row-drop is still open.)
+- [2026-12-04] neonize · confirmed · DP1.10098 visit tables: count plot visits by the eventID's field-season year, not the visit date (468 visits carry a date in the next calendar year, e.g. SOAP's 2021 tower visits dated January 2022), and name what a stand value describes when a reviewed remark puts a disturbance before every census it uses (SOAP Creek Fire, JERC Michael, OSBS Irma).
