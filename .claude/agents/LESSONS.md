@@ -40,3 +40,16 @@
 - [2026-10-21] neonize · confirmed · Screen size spikes on live heights only: snapped and standing-dead
   boles read 1-2 m after a 15 m live record (dozens of false spikes at HARV), and lettered secondary
   boles under 10 cm legitimately carry the whole tree's height, so the height/DBH rule starts at 10 cm.
+- [2026-12-04] neonize · confirmed · A bare package name in setup-r-dependencies lets pak take the newest build
+  from the moving https://cran.rstudio.com fallback even when RSPM is a dated snapshot, and write_manifest.R's
+  moving-repository gate then fails the lane (refresh 47115893633 on 2026-12-03: shiny 1.15.0, rsconnect
+  1.12.0; bslib 0.12.0 in August). Pin every direct package to the version the committed manifest records, in
+  every manifest-producing lane at once, and roll the closure cache key in the same commit.
+- [2026-12-04] neonize · gap · Leaflet-R markers added with clusterOptions are not in
+  layerManager.getLayer('marker', id). A headless map-popup test reads
+  layerManager.getLayer('cluster', <clusterId>).clusterLayerStore._layers[<layerId>] and opens it inside
+  zoomToShowLayer with a timeout fallback; otherwise every clustered site reports "no layer".
+- [2026-12-04] neonize · gap · DP1.10098 plantStatus "Lost, presumed dead" (3,814 rows at 36 sites) matches both
+  grepl("Dead") and grepl("Lost") in R/veg_helpers.R, so it counts as a death although the science contract
+  censors lost fates. Under the current rules it moves three shrub mortality rates (HEAL, MLBS, WREF) and three
+  status snapshots. Decode plantStatus with one exact-token map; the ruling is cedar's.

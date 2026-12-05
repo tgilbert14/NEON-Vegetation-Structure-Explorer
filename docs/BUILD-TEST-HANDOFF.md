@@ -1055,3 +1055,64 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
   bundled index (TALL 85.6 m first) while the TALL hero shows 37.0 m.
 - **Next action:** Tim reviews and merges this branch after exact-head CI is green; then the stacked
   `claude/veg-contract-v3` PR, once its official v3 candidate is promoted.
+
+### 2026-12-04 MST - December polish: build pins, L13, em dashes, walk fixes, README / [Claude]
+
+- **Scope:** branch `polish/2026-12-cleanup` from `main` `ac3a2b1`, opened as a draft PR for the lead
+  to merge. No bundle, statistic, estimator, QC rule or data schema changed. `terra` stays 1.8-50 and
+  `neonUtilities` stays out of `manifest.json`, which changes only through the CI promotion below.
+- **Refresh failure:** scheduled run `47115893633` (2026-12-03) passed `probe_token` and `fetch_raw`,
+  then failed in `build_candidate` at the moving-repository gate: the bare names `shiny` and
+  `rsconnect` resolved 1.15.0 and 1.12.0 from `https://cran.rstudio.com` instead of the 2026-07-15
+  snapshot. CI, the refresh build lane and the manual regeneration lane now pin every direct package
+  to the version the committed manifest records (`rsconnect` from its 1.11.2 archive tarball), and the
+  cache rolls to `vegetation-geo-closure-v6`. There is no December candidate. The schedule pins
+  RELEASE-2026, so the missed run would have rebuilt the same release and no data is lost; the next
+  scheduled run is 2027-01-03 13:17 UTC, or the lead dispatches one after this merges.
+- **Refresh contract (unchanged):** artifact-only. Every job reads only; there is no review branch,
+  notify job or keepalive, and data reaches `main` only through a PR labelled
+  `build-vegetation-candidate`. This differs from the suite's review-branch publisher; changing it is
+  the lead's decision.
+- **Lint L13 (`scripts/bundle_veg_data.R:802`, `vst_taxa_index()`):** the pattern is real and has no
+  effect on the committed data. Rebuilding every bundle's taxa index with the old and the reordered
+  function gives identical results at 42 of 42 sites (1,275 taxon rows, 1,192 species-level), equal to
+  the index stored in each bundle. Reordered with the same hunk as #19.
+- **Copy:** no em dash is left on the cover, in any app string, in the PDF report, in `DEPLOY.md` or in
+  the check scripts (the ones left in `R/` and `www/` are code comments). Missing values show an en
+  dash. The cover gate fails on any em dash. One event reads "1 event".
+- **Walk fixes:** the story list, the post-load scroll position, the QC report download (it sat in a
+  popover Shiny never binds), Sites by size opening on "0 of 74", double download icons, the champion
+  pill double ring, off-centre search radios, three-line quick-pick chips, the basal-area bar labels,
+  and HTML escaping of data names in popups.
+- **Removed (one reference each, its own definition):** `valid_source_receipt`, `valid_site_index`,
+  `valid_search_index`, `valid_veg_bundle`, `fmt_int`, `state_choices`, `sites_in_state`,
+  `site_label`, `state_names`, `vst_size_plausible`. `classify_structure` stays until #19 lands.
+- **Local PASS (macOS, R 4.5.2, not the pinned Ubuntu closure):** every CI step except the OpenBLAS
+  check and the manifest steps: parse, `node --check` on the four scripts, the candidate inspector's help
+  and hash, `check_cover.mjs`, `check_browser_contracts.mjs`, build-script portability, the source
+  family (`3e62514d`, 42 sites), the bundle contract fixtures, `test_helpers.R`, the search index
+  rebuilt twice byte-identical and equal to the committed file (`c4d14504`), `verify_bundle.R`,
+  `verify_derived_parity.R`, the runtime bundle gate, the offline app source with 42 bundles, and
+  `git diff --check`. Suite lint on this worktree: 0 red, 3 yellow (L10, no copied-code header on the
+  three shared chrome files), down from 11 yellow on `main`; L6, L13 and L14 are cleared.
+- **Headless walk (Playwright Chromium, 1440x900 and 375x812, final code):** SRER and SJER through
+  the picker and HARV through its map card, with every tab and the main interactions on each: no
+  console error, page error, output error, horizontal overflow, visible em dash or zero-width widget,
+  and 52 of 52 downloads produced valid files (CSV, ZIP, PDF, PNG). NOGP, which has no supported
+  census, shows "No supported census is available for this site; that is held, not zero." and keeps
+  the picker in view.
+- **Live app (one load, `main` at `ac3a2b1`):** HTTP 200, title and `lang="en"`, SRER loads with one
+  tap on Load and shows the same four numbers as this branch (318 live shrubs and saplings, 16 species,
+  7.4 m, 73.5 cm). The live first screen still shows two em dashes; this branch removes them.
+- **Reported, not changed (needs cedar or the lead):** `plantStatus` "Lost, presumed dead" (3,814 rows
+  at 36 sites) matches both `grepl("Dead")` and `grepl("Lost")` in `R/veg_helpers.R` (lines 503-504,
+  686, 1147-1149, 1182-1184, 1380-1381), so it counts as a death although `docs/SCIENCE-CONTRACT.md`
+  censors lost fates. Censoring it would move three shrub-channel mortality rates (HEAL 2.34 to 2.22,
+  MLBS 3.38 to 2.83, WREF 3.51 to 3.33 percent per year) and three status snapshots (CLBJ, HEAL,
+  MLBS); SRER and the resurrection flags (189) do not change. The plant card counts raw visits
+  ("2 events" for SRER.02851) while Champions counts supported events ("1 event" for the same plant).
+- **Next action:** CI on the PR is expected to fail only at "Require committed derived bytes to match
+  the validator"; promote that run's validated `manifest.json` byte for byte, push once, require a
+  green run on the PR head, then the lead merges. After that, rebase #19: five hunks (`server.R` 4,
+  `ui.R` 1), `README.md`, and an append-only clash at the end of this log; take #19's side in each
+  code hunk and carry its v3 changes into the README metrics table.
