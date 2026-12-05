@@ -1056,7 +1056,7 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
 - **Next action:** Tim reviews and merges this branch after exact-head CI is green; then the stacked
   `claude/veg-contract-v3` PR, once its official v3 candidate is promoted.
 
-### 2026-12-04 MST - December polish: build pins, L13, em dashes, walk fixes, README / [Claude]
+### 2026-12-04 MST - December polish: snapshot-only CRAN, L13, em dashes, walk fixes, README / [Claude]
 
 - **Scope:** branch `polish/2026-12-cleanup` from `main` `ac3a2b1`, opened as a draft PR for the lead
   to merge. No bundle, statistic, estimator, QC rule or data schema changed. `terra` stays 1.8-50 and
@@ -1091,11 +1091,12 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
   `valid_search_index`, `valid_veg_bundle`, `fmt_int`, `state_choices`, `sites_in_state`,
   `site_label`, `state_names`, `vst_size_plausible`. `classify_structure` stays until #19 lands.
 - **Local PASS (macOS, R 4.5.2, not the pinned Ubuntu closure):** every CI step except the OpenBLAS
-  check and the manifest steps: parse, `node --check` on the four scripts, the candidate inspector's help
-  and hash, `check_cover.mjs`, `check_browser_contracts.mjs`, build-script portability, the source
-  family (`3e62514d`, 42 sites), the bundle contract fixtures, `test_helpers.R`, the search index
-  rebuilt twice byte-identical and equal to the committed file (`c4d14504`), `verify_bundle.R`,
-  `verify_derived_parity.R`, the runtime bundle gate, the offline app source with 42 bundles, and
+  check and the manifest regeneration, which need CI's closure: parse, `node --check` on the four
+  scripts, the candidate inspector's help and hash, `check_cover.mjs`, `check_browser_contracts.mjs`,
+  build-script portability, the source family (`3e62514d`, 42 sites), the bundle contract fixtures,
+  `test_helpers.R`, the search index rebuilt twice byte-identical and equal to the committed file
+  (`c4d14504`), `verify_bundle.R`, `verify_derived_parity.R`, the runtime bundle gate, the offline app
+  source with 42 bundles, `verify_manifest.R` on the promoted manifest (69 files, 91 packages), and
   `git diff --check`. Suite lint on this worktree: 0 red, 3 yellow (L10, no copied-code header on the
   three shared chrome files), down from 11 yellow on `main`; L6, L13 and L14 are cleared.
 - **Headless walk (Playwright Chromium, 1440x900 and 375x812, final code):** SRER and SJER through
@@ -1114,8 +1115,17 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
   MLBS 3.38 to 2.83, WREF 3.51 to 3.33 percent per year) and three status snapshots (CLBJ, HEAL,
   MLBS); SRER and the resurrection flags (189) do not change. The plant card counts raw visits
   ("2 events" for SRER.02851) while Champions counts supported events ("1 event" for the same plant).
-- **Next action:** CI on the PR is expected to fail only at "Require committed derived bytes to match
-  the validator"; promote that run's validated `manifest.json` byte for byte, push once, require a
-  green run on the PR head, then the lead merges. After that, rebase #19: five hunks (`server.R` 4,
-  `ui.R` 1), `README.md`, and an append-only clash at the end of this log; take #19's side in each
-  code hunk and carry its v3 changes into the README metrics table.
+- **CI on PR #21:** run `47462746976` (head `745998a`) installed the closure from the 2026-07-15
+  snapshot only and failed only at "Require committed derived bytes to match the validator", as
+  expected. `f41b2fe` promotes that run's validated `manifest.json` byte for byte (sha256
+  `bf2e850d...79af`). Against the old manifest, only these change: the 10 runtime-file checksums,
+  glue 1.8.1's `Built` stamp and pak install metadata on bslib 0.11.0. The 91 package versions,
+  sources and repositories are the same, `terra` is 1.8-50 and `neonUtilities` is absent. Run
+  `47464297825` on `f41b2fe` passed every step, and its log never names `cran.rstudio.com`. The
+  refresh lanes have not run since the fix.
+- **Next action (lead):** mark #21 ready and merge it before about 2026-12-21, when the 60-day
+  schedule cliff counts from `main`'s last commit. Then dispatch `refresh-data.yml` once to prove
+  `fetch_raw` and `build_candidate` under `cran:`. Then rebase #19: five hunks (`server.R` 4,
+  `ui.R` 1), `README.md`, and an append-only clash at the end of this log. Take #19's side in each
+  code hunk, carry its v3 changes into the README metrics table, and drop its `neonUtilities@4.0.2`
+  pin in `fetch_raw`: the 2026-07-15 snapshot holds 4.0.1, which meets the token floor.
