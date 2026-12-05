@@ -64,8 +64,12 @@ receipts, and test state before changing release bytes.
    not create branches, open PRs, or push data. The release route is the
    owner-only candidate label on an exact reviewed PR head. `skip_download`
    preserves the existing source receipt.
-5. Generate `data/search_index.rds` and `manifest.json` only in the pinned Linux
-   validator. Do not hand-edit either. Promote the exact validator artifact.
+5. Generate `data/search_index.rds` with `scripts/build_search_index.R`; the
+   `check` workflow fails if the committed index differs in content from a
+   rebuild. After changing, adding or removing a file the app publishes, run
+   `node ci/manifest.mjs fix` and commit `manifest.json` with the change (no R
+   needed). Never hand-edit the package records in `manifest.json`; `check`
+   compares their names, versions and sources with what it installs.
 6. Keep R 4.5.2, the dated Jammy repository, geographic package closure,
    OpenBLAS core/thread settings, and workflow actions pinned. A complete HTTPS
    repository is required for every manifest package, including archived `wk`.

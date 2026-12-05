@@ -167,22 +167,20 @@ Rscript -e 'shiny::runApp(".", port = 7416)'
 Then open http://127.0.0.1:7416. No token or key is needed. `CARTO_BASEMAP_KEY` (see `.env.example`) is
 optional; without it the maps use Esri's light gray basemap.
 
-The checks CI runs on every pull request, from the repo root:
+Before you push, run the same checks CI runs:
 
 ```sh
-node scripts/check_cover.mjs
-node scripts/check_browser_contracts.mjs
-Rscript --vanilla scripts/validation/test_bundle_contract.R
-Rscript --vanilla scripts/test_helpers.R
-Rscript --vanilla scripts/verify_bundle.R
-Rscript --vanilla scripts/verify_derived_parity.R
-Rscript --vanilla scripts/validation/test_runtime_bundle_gate.R
+bash ci/local.sh
 ```
+
+If you changed a file the app publishes, `node ci/manifest.mjs fix` updates its checksum in
+`manifest.json`. [`ci/README.md`](ci/README.md) explains each step.
 
 ## How it refreshes and deploys
 
 - **Deploy.** Posit Connect Cloud watches `main`, so a reviewed merge to `main` republishes the app.
-  GitHub Pages serves the cover page from `docs/`.
+  GitHub Pages serves the cover page from `docs/`. After each push to `main`, the `live` workflow waits
+  until Connect serves that commit's `www/` files; a failure opens or updates a production-health issue.
 - **Monthly check.** `refresh-data.yml` runs on the 3rd of each month at 13:17 UTC (06:17 in Arizona) and
   on demand. It checks the `NEON_TOKEN` secret against a NEON data endpoint, pulls the pinned release,
   builds all 42 bundles twice to prove the build is byte-identical, validates them and uploads the result
@@ -190,11 +188,13 @@ Rscript --vanilla scripts/validation/test_runtime_bundle_gate.R
   pushes nothing.
 - **Data changes.** New data reaches production only through a reviewed pull request: the owner labels it
   `build-vegetation-candidate`, the same workflow builds a candidate for that exact head, the validated
-  artifact is promoted onto the branch as one change, CI passes, and a person merges.
+  artifact is promoted onto the branch as one change, `check` passes, and a person merges.
   [DEPLOY.md](DEPLOY.md) has the steps.
-- **Manifest.** `ci.yml` regenerates `manifest.json` under pinned R 4.5.2 on a dated Posit Package
-  Manager snapshot (with `terra` held at 1.8-50 for Connect's GDAL 3.4.1) and fails when the committed
-  file differs. It is never edited by hand; `regenerate-manifest.yml` rebuilds it on a review branch.
+- **Checks.** Every pull request has to pass one workflow, `check` ([`ci/README.md`](ci/README.md)).
+  It checks `manifest.json` in two parts: the file checksums against the files (fix with
+  `node ci/manifest.mjs fix`), and the package names, versions and sources against what it installs
+  under pinned R 4.5.2 from a dated Posit Package Manager snapshot (with `terra` held at 1.8-50 for
+  Connect's GDAL 3.4.1).
 
 ## Repo layout
 
