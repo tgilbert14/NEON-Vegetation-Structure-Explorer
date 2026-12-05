@@ -538,20 +538,24 @@ server <- function(input, output, session) {
     tot <- sum(ssall$ba_m2_ha, na.rm = TRUE)
     ss <- head(ssall, 18); ss$share <- if (is.finite(tot) && tot > 0) round(100 * ss$ba_m2_ha / tot) else 0
     ss$sciKey <- as.character(ss$scientificName)
-    ss$scientificName <- factor(ss$scientificName, levels = rev(ss$scientificName))
+    # Axis labels drop the naming authority (genus + epithet); the hover keeps
+    # the full name. make.unique guards two authorities collapsing to one label.
+    ss$axisLab <- make.unique(sub("^(\\S+ \\S+).*", "\\1", ss$sciKey), sep = " ")
+    ss$axisLab <- factor(ss$axisLab, levels = rev(ss$axisLab))
     pal <- rv$pal %||% make_species_pal(rv$snap)
     # source + per-bar customdata(species) make the bars CLICKABLE: the
     # plotly_click observer below filters this site's live plants to the clicked
     # species and reveals them in a table + a "Download these (CSV)" button.
-    plot_ly(ss, x = ~ba_m2_ha, y = ~scientificName, type = "bar", orientation = "h",
+    plot_ly(ss, x = ~ba_m2_ha, y = ~axisLab, type = "bar", orientation = "h",
       source = "baBar", customdata = ~sciKey,
-      marker = list(color = unname(pal[as.character(ss$scientificName)] %||% DDL$green)),
+      marker = list(color = unname(pal[ss$sciKey] %||% DDL$green)),
       text = ~paste0(share, "% of measured total · ", stems, " stem records · click to list plants"),
-      hovertemplate = "%{y}<br>%{x:.1f} m²/ha mean plot contribution · %{text}<extra></extra>") %>%
+      textposition = "none", hovertext = ~sciKey,
+      hovertemplate = "%{hovertext}<br>%{x:.1f} m²/ha mean plot contribution · %{text}<extra></extra>") %>%
       plotly_theme(legend = FALSE) %>%
       plotly::layout(showlegend = FALSE,
         xaxis = list(title = "Mean sampled-plot contribution (m²/ha)"),
-        yaxis = list(title = ""), margin = list(l = 200)) %>%
+        yaxis = list(title = "", automargin = TRUE)) %>%
       plotly::event_register("plotly_click")
   })
 
@@ -716,7 +720,7 @@ server <- function(input, output, session) {
     pre  <- if (st$n_plots < 3) "Preliminary (few plots): " else ""
     se_ba <- if (is.finite(st$ba_se)) sprintf(" ±%s SE", fmt_num(st$ba_se)) else ""
     se_d  <- if (is.finite(st$density_se)) sprintf(" ±%s", fmt_count(st$density_se)) else ""
-    scope <- if (identical(sp$type, "shrubland")) "shrubs (basal diameter)" else "trees ≥10 cm DBH"
+    scope <- if (identical(sp$type, "shrubland")) "shrubs and saplings, basal diameter" else "trees ≥10 cm DBH"
     # Largest measured contributor within this channel; no ecological dominance claim.
     ss <- species_structure(rv$snap, rv$plots, sp)
     dom_txt <- if (!is.null(ss) && nrow(ss) && is.finite(ss$ba_m2_ha[1]) && sum(ss$ba_m2_ha, na.rm = TRUE) > 0)
@@ -778,7 +782,7 @@ server <- function(input, output, session) {
               "Lost track / removed" = "#c2b280", "Other / unknown" = DDL$muted)
     ss$lab <- as.character(ss$cls)
     plot_ly(ss, labels = ~lab, values = ~n, type = "pie", hole = 0.55, sort = FALSE,
-      marker = list(colors = unname(cols[ss$lab])), textinfo = "label+percent",
+      marker = list(colors = unname(cols[ss$lab])), texttemplate = "%{label}<br>%{percent:.1%}",
       hovertemplate = paste0("%{label}<br>%{value} ", sp$nouns, "<extra></extra>")) %>%
       plotly_theme(legend = FALSE) %>% plotly::layout(showlegend = FALSE)
   })
@@ -1185,7 +1189,7 @@ server <- function(input, output, session) {
       div(class = "tc-toolbar",
         tags$button(class = "tc-save-btn", type = "button", onclick = "smtSaveTreeCard()",
                     bsicons::bs_icon("download"), " Save card (PNG)"),
-        tags$span(class = "tc-hint", "A shareable tree card, downloads as a PNG")))
+        tags$span(class = "tc-hint", "A shareable plant card, downloads as a PNG")))
     div(tcard, body, div(class = "qc-toolbar",
       tags$button(class = "smt-snap-btn", type = "button", onclick = "smtSaveQcCard()", bsicons::bs_icon("download"), " Save QC record (PNG)"),
       downloadButton("treeCsv", "Download tree data (CSV)", class = "smt-clear-btn")))
@@ -1666,7 +1670,7 @@ server <- function(input, output, session) {
       return(div(class = "search-empty", bs_icon("search"), " Pick a species above to see where it was recorded in a supported sampled channel."))
     h <- taxon_hits(); n <- nrow(SI_SITES %||% data.frame())
     div(class = "search-count",
-      tags$b(sprintf("%d", dplyr::n_distinct(h$site))), sprintf(" of %d sites · %d channel rows", n, nrow(h)),
+      tags$b(sprintf("%d", dplyr::n_distinct(h$site))), sprintf(" of %d sites · %d channel row%s", n, nrow(h), if (nrow(h) == 1L) "" else "s"),
       tags$span(class = "sc-taxon", sprintf(" · %s", input$taxonPick)))
   })
 
