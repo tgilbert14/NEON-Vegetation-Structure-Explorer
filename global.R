@@ -59,6 +59,11 @@ source("R/report_pdf.R", local = FALSE)
 source("R/map_picker.R", local = FALSE)   # reusable national site-picker map (flagship front door)
 
 NEON_DPID <- "DP1.10098.001"   # Vegetation structure
+
+# Build identity, shown as <meta name="neon-app-revision"> in ui.R. ci/live.sh (after a merge)
+# and the suite's weekly probe compare it with the md5 of the commit's manifest.json.
+APP_REVISION <- if (file.exists("manifest.json")) unname(tools::md5sum("manifest.json")) else "unknown"
+
 .NEON_PKG <- paste0("neon", "Utilities")
 LIVE_FETCH <- (Sys.getenv("VST_LIVE", "0") != "0") && requireNamespace(.NEON_PKG, quietly = TRUE)
 

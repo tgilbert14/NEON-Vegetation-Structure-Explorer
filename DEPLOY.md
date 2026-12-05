@@ -29,8 +29,9 @@ manifest bytes. Use the exact candidate/promotion workflow in
    source-family, fixture, parity, browser, cover, manifest and review-record
    gates and starts the app (`ci/README.md`).
 6. Merge the reviewed PR. Verify the Pages deployment from `main`. The `live`
-   workflow then waits until Connect serves that revision's `www/` files and
-   opens an issue if it does not.
+   workflow then waits until Connect serves that revision (the page's
+   `neon-app-revision` meta equals the md5 of its `manifest.json`, and its `www/`
+   files match) and opens an issue if it does not.
 7. Verify the public cover and public app at desktop and narrow-mobile widths,
    including a real place load, held/zero states, plant records, and downloads.
 

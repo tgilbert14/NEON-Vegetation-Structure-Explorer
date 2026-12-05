@@ -1154,3 +1154,10 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
   `manifest.json` (16 files matched on 2026-12-04). A failure opens "Production health: Vegetation
   Structure post-deploy check failed".
 - `refresh-data.yml` is unchanged.
+
+### 2026-12-04 MST - `live` proves the served revision / [Claude]
+
+- The first page now carries `<meta name="neon-app-revision">` with the md5 of `manifest.json`
+  (`APP_REVISION` in `global.R`, the tag in `ui.R`), as Mosquito Pulse does. `ci/app.conf` sets
+  `REVISION_META=neon-app-revision`, so `live` fails until Connect serves the merged commit's
+  manifest, not only its `www/` files. This supersedes the "no build identity" line in the entry above.
