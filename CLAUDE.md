@@ -30,12 +30,12 @@ tagged tree's diameter, height & growth career, stand size-structure & basal are
 - **The terra/GDAL landmine.** Connect compiles native packages from source on jammy (GDAL 3.4.1); pin
   **terra 1.8-50** + the eight-package geospatial closure as real installed sources. The manifest writer
   records the actual installed versions; never hand-edit Version/RemoteSha.
-- **The manifest/derived-bytes merge loop.** CI regenerates `manifest.json` **and** `data/search_index.rds`
-  (twice, byte-identical) and fails if the committed copies differ. With no local R this forces a
-  push → CI-red-by-design → promote-the-validated-artifact → re-run loop. Escape: promote the VALIDATED
-  `vegetation-structure-derived-*` artifact (never an unvalidated one), push once, don't rapid re-push into
-  `cancel-in-progress`. Durable fix: the flagship's byte-determinism recipe (playbook §6) + a
-  `Regenerate manifest (manual)` workflow adapted to regenerate both derived files.
+- **Landing a change.** One workflow, `check` (`.github/workflows/check.yml`), has to pass on a pull
+  request; `bash ci/local.sh` runs the same steps first (`ci/README.md` explains each). After changing,
+  adding or removing a published file, run `node ci/manifest.mjs fix` and commit `manifest.json`; no R
+  is needed. `check` compares package names, versions and sources with what it installs, and compares
+  `data/search_index.rds` with a rebuild as R objects, not bytes. After a push to `main`, the `live`
+  workflow waits until Connect serves the commit's `www/` files and opens an issue if it does not.
 
 ## Release boundary (the science is on HOLD — from AGENTS.md)
 

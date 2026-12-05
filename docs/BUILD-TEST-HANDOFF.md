@@ -1137,3 +1137,20 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
   `ui.R` 1), `README.md`, and an append-only clash at the end of this log. Take #19's side in each
   code hunk, carry its v3 changes into the README metrics table, and drop its `neonUtilities@4.0.2`
   pin in `fetch_raw`: the 2026-07-15 snapshot holds 4.0.1, which meets the token floor.
+
+### 2026-12-04 MST - suite `check` and `live` workflows / [Claude]
+
+- `ci.yml` and `regenerate-manifest.yml` are replaced by the suite's `check.yml` (job `check`) and
+  `live.yml` (job `live`). The app's own steps are in `ci/test.sh`, settings in `ci/app.conf` and
+  `ci/packages.txt` (the same 26 packages, snapshot, R 4.5.2 and cache key `vegetation-geo-closure-v7`).
+- `manifest.json` is no longer compared byte for byte with a rebuild. File checksums are checked
+  against the files (`node ci/manifest.mjs fix` repairs them); package names, versions and sources
+  are compared with a fresh build. `scripts/verify_manifest.R` still runs on the committed file.
+- `data/search_index.rds` is compared with a rebuild as R objects, not bytes.
+- Dropped: the OpenBLAS probe, the exact-revision proof, the build-twice steps, the offline source
+  step (the shared step starts the app instead), `git diff --check` and the derived-bytes artifact.
+  `scripts/test_build_script_portability.R` no longer reads `ci.yml`.
+- `live` has no build identity to read, so it compares the `www/` files Connect serves with
+  `manifest.json` (16 files matched on 2026-12-04). A failure opens "Production health: Vegetation
+  Structure post-deploy check failed".
+- `refresh-data.yml` is unchanged.
