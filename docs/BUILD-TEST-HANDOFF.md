@@ -1123,6 +1123,14 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
   sources and repositories are the same, `terra` is 1.8-50 and `neonUtilities` is absent. Run
   `47464297825` on `f41b2fe` passed every step, and its log never names `cran.rstudio.com`. The
   refresh lanes have not run since the fix.
+- **Fetch lane (`fetch_raw`, R 4.5.2):** CI and `skip_download` never reach it, so it was checked on
+  paper. Its whole hard closure (46 packages) resolves from the 2026-07-15 jammy PACKAGES index
+  alone. That gives neonUtilities 4.0.1 (the token floor, and the version
+  `data/source/vegetation-fetch-runtime.txt` records) and arrow 24.0.0, and the highest R floor is
+  4.2 (duckdb). The 2026-12-03 fetch instead built neonUtilities 4.1.1 and arrow 26.0.1.1 from
+  `cran.rstudio.com` and saved them to the `-v1` fetch cache on `main`. `build_candidate` likewise
+  saved shiny 1.15.0 to `geo-closure-v5`. The key roll leaves both caches unused. neonUtilities NEWS
+  after 4.0.1 changes nothing in authentication or signed URLs.
 - **Next action (lead):** mark #21 ready and merge it before about 2026-12-21, when the 60-day
   schedule cliff counts from `main`'s last commit. Then dispatch `refresh-data.yml` once to prove
   `fetch_raw` and `build_candidate` under `cran:`. Then rebase #19: five hunks (`server.R` 4,

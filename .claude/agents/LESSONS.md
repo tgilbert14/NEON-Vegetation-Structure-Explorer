@@ -53,3 +53,8 @@
   grepl("Dead") and grepl("Lost") in R/veg_helpers.R, so it counts as a death although the science contract
   censors lost fates. Under the current rules it moves three shrub mortality rates (HEAL, MLBS, WREF) and three
   status snapshots. Decode plantStatus with one exact-token map; the ruling is cedar's.
+- [2026-12-04] neonize · gap · The moving CRAN mirror also reaches a data-fetch lane, where CI and skip_download
+  never look: refresh 47115893633's fetch_raw passed after building neonUtilities 4.1.1 and arrow 26.0.1.1
+  from cran.rstudio.com (the committed receipt says 4.0.1) and saved them to a cache on main. Prove a fetch
+  lane's `cran:` on paper against the snapshot's PACKAGES index (R 4.5.2 on 2026-07-15: 46 packages,
+  neonUtilities 4.0.1, highest R floor 4.2) and roll its cache key with the others.
