@@ -698,7 +698,14 @@ VEG_GROWTH_SCREEN <- c(-2, 5)
 # a moved point only when the measurement height changed by more than 5 cm.
 VEG_MH_TOLERANCE_CM <- 5
 
-tree_growth <- function(trees, spec = SIZE_FOREST, plots = NULL) {
+# One row per bole and event, in time order within each bole, with the rules
+# every change path shares: supported events (legacy admitted), live permanent
+# stems at or above the channel floor, resurrected plants removed, multi-stem
+# shrubs withheld, and pair_moved TRUE when the point of measurement moved
+# since the bole's previous event. tree_growth() and the yearly series in
+# R/annual_signals.R both read it, so they cannot disagree on which readings
+# are comparable. NULL when nothing qualifies.
+.growth_events <- function(trees, spec = SIZE_FOREST, plots = NULL) {
   g <- .supported_history(trees, plots, spec, allow_legacy = TRUE)
   if (is.null(g) || !nrow(g)) return(NULL)
   if (!(spec$col %in% names(g)) || !all(c("plotID", "individualID", "growthForm") %in% names(g))) return(NULL)
@@ -771,7 +778,12 @@ tree_growth <- function(trees, spec = SIZE_FOREST, plots = NULL) {
   first_of_bole <- !duplicated(ev$.plant_key)
   height_moved <- is.finite(ev$mh) & is.finite(prev_mh) & abs(ev$mh - prev_mh) > VEG_MH_TOLERANCE_CM
   ev$pair_moved <- !first_of_bole & ifelse(ev$location_present, ev$location_changed, height_moved)
+  ev
+}
 
+tree_growth <- function(trees, spec = SIZE_FOREST, plots = NULL) {
+  ev <- .growth_events(trees, spec, plots)
+  if (is.null(ev)) return(NULL)
   out <- ev %>% dplyr::group_by(.data$.plant_key) %>%
     dplyr::filter(dplyr::n_distinct(.data$eventID) >= 2) %>%
     dplyr::summarise(
