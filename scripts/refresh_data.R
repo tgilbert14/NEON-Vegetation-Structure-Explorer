@@ -44,6 +44,7 @@ site_dir <- file.path(candidate_root, "data", "sites")
 sample_dir <- file.path(candidate_root, "data-sample")
 site_index <- file.path(candidate_root, "data", "site_index.rds")
 search_index <- file.path(candidate_root, "data", "search_index.rds")
+annual_signals <- file.path(candidate_root, "data", "annual_signals.rds")
 
 if (!nzchar(Sys.getenv("VST_NEON_RELEASE"))) Sys.setenv(VST_NEON_RELEASE = "RELEASE-2026")
 Sys.setenv(VST_RAW_OUT_DIR = raw_dir)
@@ -87,6 +88,7 @@ Sys.setenv(
   VST_SAMPLE_OUT_DIR = sample_dir,
   VST_SITE_INDEX_OUT = site_index,
   VST_SEARCH_INDEX_OUT = search_index,
+  VST_ANNUAL_SIGNALS_OUT = annual_signals,
   VST_SITE_DIR = site_dir,
   VST_SITE_INDEX = site_index,
   VST_RECEIPT_SCHEMA_VERSION = "1",
@@ -106,6 +108,7 @@ Sys.setenv(
 source("scripts/bundle_veg_data.R")
 source("scripts/build_site_index.R")
 source("scripts/build_search_index.R")
+source("scripts/build_annual_signals.R")
 
 cat("Candidate built without touching committed data:\n", candidate_root, "\n", sep = "")
 cat("Next: validate exact bytes, generate the source receipt and manifest in a staged app tree, then open a review PR.\n")
