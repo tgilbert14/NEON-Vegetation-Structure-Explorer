@@ -1314,3 +1314,24 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
 - **Not verified:** the workflow on GitHub (not dispatched), `write_manifest.R` on the pinned runner, the
   Connect deploy, dark mode.
 - **Next action:** the lead reviews the draft PR and settles the open items in its body.
+
+### 2026-12-05 MST - shared climate layer 2026-12-3 re-copied into the draft / [Claude]
+
+- **Scope:** the same branch, `drivers/2026-12-2`, draft PR #26. A re-copy only; the entry above stays as
+  the record of the first build on 2026-12-2, which never merged.
+- **Copied byte for byte** from `climate-v3/`: `R/climate.R` (md5 `bb8fc3a7`), `data/driver_priors.csv`
+  (`1d82047d`) and its test as `scripts/test_climate.R` (`bd4ad47a`). `data/climate.rds` is unchanged
+  (`7996ccc3`). The version comments in `global.R` and `ci/test.sh` follow; `node ci/manifest.mjs fix`
+  changed three checksums (the two layer files and `global.R`).
+- **Cards:** no tier change; 18 cards change. 14 state an expectation (13 read "n of 6 years so far",
+  SERC "6 years on file") and 28 state none, each now saying what it waits for, PUUM included ("Waiting
+  for a dated list of droughts and storms, to set against growth between readings."). The table's
+  reasons name no site: SOAP's reads "No annual remeasure reaches 6 years.", and the app's own line still
+  names the Creek Fire. RMNP and YELL wait for "a tree-ring or growth study that gives the sign at this
+  elevation". No app test pinned the old sentences; `scripts/test_annual_signals.R` passes unchanged.
+- **Verified (this Mac, R 4.5.2):** `BOOT_PORT=7451 bash ci/local.sh` passes: 86 climate checks with 5
+  skipped, `climate_ci_check` ok, the feed matches a rebuild, manifest 77 files. Playwright at 1440 and
+  390 px on SRER, HARV, PUUM, SOAP and RMNP: zero console errors, no overflow, every card in view; shots
+  in `neon-polish-2026-12/shots/drivers-v3/veg/`.
+- **Not verified:** the refresh workflow on GitHub (not dispatched) and the Connect deploy.
+- **Next action:** the lead reviews draft PR #26.

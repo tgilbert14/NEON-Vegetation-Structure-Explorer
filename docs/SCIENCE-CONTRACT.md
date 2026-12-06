@@ -230,7 +230,7 @@ No bundle, index, support state or estimator formula changed. What changed:
    index `density_ha` (live stems per hectare) and the network chart compares
    only sites with the same default channel, each labelled with its plot count.
 
-### Climate card and yearly growth feed (2026-12-05, shared layer 2026-12-2)
+### Climate card and yearly growth feed (2026-12-05, shared layer 2026-12-3)
 
 No bundle, index, support state or estimator changed. `tree_growth()` now
 reads its event table from `.growth_events()`, a pure extraction: its output
@@ -238,7 +238,7 @@ is identical at all 42 sites in both channels.
 
 1. **The card.** `R/climate.R`, `data/climate.rds` and
    `data/driver_priors.csv` are byte-for-byte copies of the suite's shared
-   layer, version 2026-12-2; `climate_ci_check()` in `ci/test.sh` fails if
+   layer, version 2026-12-3; `climate_ci_check()` in `ci/test.sh` fails if
    they drift or leave the publish list. The card at the top of the Change
    tab is `climate_card_lines(climate_driver_test(CLIM, site,
    "veg_dbh_increment", y), "Tree growth", "trees")`, where `y` is the
@@ -246,10 +246,12 @@ is identical at all 42 sites in both channels.
    `veg_dbh_increment` testable "no", so the layer returns no r and no p at
    any series length, and the app draws no scatter. 14 sites (12 temperate
    forest, 2 maritime conifer) state a low-confidence expectation, April to
-   September rain minus evaporative demand, and read "Not tested in this
-   release: n of 6 years so far." (SERC: "6 years on file."); 28 state no
-   driver and what they wait for. SOAP adds one line naming the 2020 Creek
-   Fire. Basal area is a standing stock and never gets a yearly series.
+   September rain minus evaporative demand: 13 read "Not tested in this
+   release: n of 6 years so far." and SERC "Not tested in this release: 6
+   years on file." The other 28 state no driver, give the table's reason and
+   say what they wait for. The table names no site, so SOAP's card adds one
+   line of its own naming the 2020 Creek Fire. Basal area is a standing stock
+   and never gets a yearly series.
 2. **The yearly series** (`R/annual_signals.R`). A pair is a bole's two
    consecutive readings 0.75 to 1.35 years apart under the growth rules
    (`.growth_events()`: supported events with pre-2020 records admitted, live
