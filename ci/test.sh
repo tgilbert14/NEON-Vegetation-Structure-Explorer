@@ -39,6 +39,10 @@ echo "be307798c4bfc813f4866b05f2d10d944d44e48112cb62210bccc8f11a08fe5b  scripts/
 # The cover page and the browser and server message contracts.
 node scripts/check_cover.mjs
 node scripts/check_browser_contracts.mjs
+# A tab chosen the moment a place is ready stays chosen: the ready messages go
+# out after the flush that switches to Overview. The browser version of this
+# check is scripts/check_tab_after_load.mjs, run against a started app.
+Rscript --vanilla scripts/test_ready_signal.R
 
 # The build scripts stay portable, and the 42 site bundles are the family the
 # source receipt records.

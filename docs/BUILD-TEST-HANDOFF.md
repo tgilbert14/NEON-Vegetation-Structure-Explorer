@@ -1335,3 +1335,79 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
   in `neon-polish-2026-12/shots/drivers-v3/veg/`.
 - **Not verified:** the refresh workflow on GitHub (not dispatched) and the Connect deploy.
 - **Next action:** the lead reviews draft PR #26.
+
+### 2026-12-05 MST - ready after the flush, the picker after a ?site= link, the About site code / [Claude]
+
+- **Scope:** branch `fix/ready-after-flush` from `main` at `9d025b8`, a draft PR to `main`. Runtime:
+  `server.R`, `www/app.js`, `www/styles.css`. Checks: `scripts/test_ready_signal.R` (new, run by
+  `ci/test.sh`), `scripts/check_tab_after_load.mjs` (new, run against a started app) and two contracts
+  in `scripts/check_browser_contracts.mjs`. `node ci/manifest.mjs fix` changed three checksums. No
+  change under `data/`, `data-sample/`, the builder, curation, validation or workflows, and the refresh
+  inventory (`expected_paths`, the pinned inspector) names no file this adds.
+- **Ready after the flush:** `ingest()` sent `countUp` and `loadDone` on the same line as
+  `nav_select("tabs", "overview")`. A custom message goes out at once and the tab switch waits for the
+  end of the flush, so "ready" reached the browser first: the overlay lifted, focus moved, and a tab
+  chosen in that moment was switched back to Overview when the flush landed. Both messages now go from
+  `session$onFlushed(..., once = TRUE)`, and `animateCount()` no longer calls `smtLoadDone()` (the hero
+  renders partway through that same flush). Refused loads keep their early `loadDone`; they queue no
+  tab switch.
+- **Picker after a ?site= link:** the picker's first render reached the map while it was hidden, and
+  the leaflet widget holds such a render until its own `resize()` runs. A window resize does not call
+  it, so "change site" showed the zoom buttons and nothing else. The `kickMaps` handler now also calls
+  the widget's `resize()` once the map has a width.
+- **About dialog site code:** `.si-code` (used only in that dialog's title, `server.R:433`) takes the
+  title bar's own text colour. Measured on the rendered SRER dialog with composited backgrounds: light
+  1.11:1 (`#5a6a82` on `#256f41`) before and 6.12:1 after; dark 1.28:1 (`#a4c0aa` on `#4eb86a`) before
+  and 6.96:1 after, the same as the title beside it.
+- **Verified (this Mac, R 4.5.2, Playwright 1.62.1 with Chromium 151, port 7432):** before is a
+  `git archive` of `main` at `9d025b8`, after is the branch's runtime files. Another tab is clicked in a
+  microtask right after the ready routine runs, then read 2 s later.
+
+  | | before | after |
+  |---|---|---|
+  | cold `?site=` SRER, HARV, KONZ x 3: tab kept | 0 of 9 | 9 of 9 |
+  | site changes in one session: tab kept | 0 of 3 (started from the bare address: after a `?site=` link the picker was blank) | 3 of 3 (started from a `?site=` link) |
+  | ready before the hero names the site | 9 of 9 cold, 3 of 3 changes | 0 of 9, 0 of 3 |
+  | count-ups at their targets when read | 9 of 12 (the 3 HARV cold runs read 0 to 6 of 1,383: the values came about 1.7 s after ready) | 12 of 12 |
+  | `?site=` kept in the address | 12 of 12 | 12 of 12 |
+  | focus at ready | the page body on cold loads (no overlay, nothing to restore); the Overview tab link in main on site changes | the same |
+  | console errors | 0 at 1440 px | 0 at 1440 px and 0 at 390 px (390: 9 of 9 and 3 of 3 kept) |
+
+  On `main` the tab switch landed 440 to 1,778 ms after ready on cold loads and 37 to 61 ms after it on
+  site changes. `scripts/check_tab_after_load.mjs` fails 4 of 4 on `main` (3 cold loads switched back;
+  the picker blank after a `?site=` link: 0 layers, 0 tiles, 1092 px wide) and passes 7 of 7 on the
+  branch (the picker has 50 layers and 10 tiles after the link, 52 and 20 after HARV).
+  `scripts/test_ready_signal.R` fails 6 of its 7 checks on `main`'s files, and the two new browser
+  contracts fail there too. `BOOT_PORT=7432 bash ci/local.sh` passes: 7 ready-signal checks, the browser
+  contracts, the bundle, parity and runtime gates, manifest 77 files, 86 climate checks with 5 skipped,
+  boot ok.
+- **Not verified:** the deployed app, GitHub CI on the pull request, WebKit and Firefox, a person's own
+  click timing on a slow network (the check clicks in a microtask, the tightest case it can make), dark
+  mode outside the About dialog.
+- **Next action:** the lead reviews the draft PR.
+
+### 2026-12-06 MST - the loading overlay's safety net / [Claude]
+
+- **Scope:** the same branch, `fix/ready-after-flush`, draft PR #27, on the lead's decision after the
+  entry above. The hero count-up no longer lifts the overlay, so a load path that never sends `loadDone`
+  would hold the page until a reload.
+- **Changed:** `smtLoadStart()` in `www/app.js` keeps its 25 s note, adds a second note at 90 s ("Still
+  working after 90 seconds. This notice closes in 5 seconds; if the place has not opened, choose it
+  again.") and calls `smtLoadDone` 5 s later. Each step is stored in `smtSafetyTimer`, which
+  `smtLoadDone()` and the next `smtLoadStart()` clear first, so an earlier load's lift cannot close a
+  later load's overlay. Small Mammal's own net (`www/app.js:220` there) leaves its 5 s step untracked.
+  `scripts/check_browser_contracts.mjs` had forbidden any timer that lifts the overlay; that rule came in
+  with `c63a65b` (2026-07-19), which also removed the old 4 s net while the count-up still lifted the
+  overlay. It is replaced by a rule that requires this net and allows no other timed lift. The wording of
+  check 6 in `scripts/test_ready_signal.R` follows. `scripts/check_tab_after_load.mjs` gains a safety-net
+  section on Playwright's clock, because the app has no test hook for its timers.
+- **Verified (this Mac, R 4.5.2, Chromium 151, port 7432):** the browser check passes 11 of 11 on the
+  branch: the 7 tab and picker checks, and the overlay up at 89 s with the 25 s note, up at 91 s with the
+  90 s note, down with the page usable at 96 s, and a start right after a `loadDone` at 92 s still up 10 s
+  later. It fails 2 of 5 on the previous head `2d47fcf` (still up at 96 s) and 1 of 5 on a copy with the
+  lift step untracked (the second start's overlay lifted early). The new contract rule fails all 8
+  mutations tried and passes the branch. `BOOT_PORT=7432 bash ci/local.sh` passes; `node ci/manifest.mjs
+  fix` changed one checksum (`www/app.js`).
+- **Not verified:** the deployed app, and a real load that runs past 95 s (the net was driven by calling
+  `smtLoadStart()` with no load behind it).
+- **Next action:** the lead reviews draft PR #27.

@@ -111,8 +111,65 @@ if (!/id\s*=\s*["']loadOverlay["']/.test(ui) ||
     !/aria-modal/.test(ui) || !/aria-live/.test(ui)) {
   throw new Error("loading overlay must expose dialog, modal, and live-region semantics");
 }
-if (/setTimeout\([^)]*smtLoadDone/s.test(app)) {
-  throw new Error("loading overlay must not auto-dismiss before the server reports completion");
+// The overlay lifts on the server's loadDone. Since the hero count-up stopped
+// lifting it (2026-12-05), a load path that never sends loadDone would hold the
+// page until a reload, so smtLoadStart() carries one safety net (lead decision,
+// 2026-12-06; it replaces the 2026-07-19 rule that no timer may lift the
+// overlay): a note at 90 s, then smtLoadDone 5 s later. Each step is stored in
+// smtSafetyTimer, which smtLoadDone() and the next smtLoadStart() clear first,
+// so an earlier load's lift cannot close a later load's overlay. No other timer
+// may lift it.
+const appCode = app.replace(/(^|[^:"'\\])\/\/.*$/gm, "$1");   // line comments out
+const balanced = (source, from, open, close) => {
+  let depth = 0;
+  for (let i = source.indexOf(open, from); i >= 0 && i < source.length; i++) {
+    if (source[i] === open) depth++;
+    else if (source[i] === close && --depth === 0) return i;
+  }
+  return -1;
+};
+const functionBody = (source, name) => {
+  const start = source.indexOf(`function ${name}(`);
+  const open = start >= 0 ? source.indexOf("{", start) : -1;
+  const end = open >= 0 ? balanced(source, open, "{", "}") : -1;
+  return end > open ? source.slice(open + 1, end) : "";
+};
+const loadStart = functionBody(appCode, "smtLoadStart");
+const loadDone = functionBody(appCode, "smtLoadDone");
+const lateNoteMs = Number((appCode.match(/var SMT_LATE_NOTE_MS = (\d+);/) || [])[1]);
+const liftAfterMs = Number((appCode.match(/var SMT_LIFT_AFTER_NOTE_MS = (\d+);/) || [])[1]);
+if (lateNoteMs !== 90000 || liftAfterMs !== 5000) {
+  throw new Error(`the loading overlay's safety net must note at 90 s and lift 5 s later (found ${lateNoteMs} ms and ${liftAfterMs} ms)`);
+}
+// every smtLoadDone named anywhere inside a setTimeout(...) call, nested or not
+const timerSpans = [...appCode.matchAll(/\bsetTimeout\s*\(/g)]
+  .map((m) => [m.index, balanced(appCode, m.index, "(", ")")]);
+const timedLifts = [...appCode.matchAll(/\bsmtLoadDone\b/g)]
+  .filter((m) => timerSpans.some(([a, b]) => m.index > a && m.index < b));
+if (timedLifts.length !== 1 || !loadStart.includes("smtSafetyTimer = setTimeout(smtLoadDone, SMT_LIFT_AFTER_NOTE_MS)")) {
+  throw new Error(`the only timer that lifts the loading overlay must be the safety net in smtLoadStart(), stored in smtSafetyTimer (found ${timedLifts.length})`);
+}
+if (/\bsetTimeout\s*\(/.test(loadStart.replace(/smtSafetyTimer = setTimeout\(/g, ""))) {
+  throw new Error("every timer smtLoadStart() sets must be stored in smtSafetyTimer, so a loadDone or the next load clears it");
+}
+if (!/^\s*clearTimeout\(smtSafetyTimer\);/.test(loadDone) ||
+    loadStart.indexOf("clearTimeout(smtSafetyTimer)") < 0 ||
+    loadStart.indexOf("clearTimeout(smtSafetyTimer)") > loadStart.indexOf("smtSafetyTimer = setTimeout(")) {
+  throw new Error("smtLoadDone() and smtLoadStart() must clear smtSafetyTimer before anything else touches it");
+}
+// After a ?site= link the picker map was never shown, and leaflet holds the
+// render it received while hidden until the widget's own resize() runs, so
+// "change site" showed zoom buttons with no tiles or dots (2026-12-05). The
+// kickMaps handler resizes the picker widget once it has a width.
+const kickStart = app.indexOf('addCustomMessageHandler("kickMaps"');
+const kickBlock = kickStart >= 0 ? app.slice(kickStart, app.indexOf("});", kickStart) + 3) : "";
+for (const token of ['HTMLWidgets.find("#picker-map")', "el.clientWidth > 0", "w.resize(el.clientWidth, el.clientHeight)"]) {
+  requireText(kickBlock, token, `the kickMaps handler must resize the picker map widget: missing ${token}`);
+}
+// The About dialog's site code sits in the pine title bar: it takes the bar's
+// own colour (muted grey measured 1.1:1 in light and 1.3:1 in dark).
+if (!/\.si-code\s*\{[^}]*color:\s*inherit/.test(styles)) {
+  throw new Error("the About dialog's site code must take the title bar's text colour (color: inherit)");
 }
 for (const token of [
   "smtSetLoadBoundary(true)", "smtSetLoadBoundary(false)",
