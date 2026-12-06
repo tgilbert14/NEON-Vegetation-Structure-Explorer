@@ -1335,3 +1335,53 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
   in `neon-polish-2026-12/shots/drivers-v3/veg/`.
 - **Not verified:** the refresh workflow on GitHub (not dispatched) and the Connect deploy.
 - **Next action:** the lead reviews draft PR #26.
+
+### 2026-12-05 MST - ready after the flush, the picker after a ?site= link, the About site code / [Claude]
+
+- **Scope:** branch `fix/ready-after-flush` from `main` at `9d025b8`, a draft PR to `main`. Runtime:
+  `server.R`, `www/app.js`, `www/styles.css`. Checks: `scripts/test_ready_signal.R` (new, run by
+  `ci/test.sh`), `scripts/check_tab_after_load.mjs` (new, run against a started app) and two contracts
+  in `scripts/check_browser_contracts.mjs`. `node ci/manifest.mjs fix` changed three checksums. No
+  change under `data/`, `data-sample/`, the builder, curation, validation or workflows, and the refresh
+  inventory (`expected_paths`, the pinned inspector) names no file this adds.
+- **Ready after the flush:** `ingest()` sent `countUp` and `loadDone` on the same line as
+  `nav_select("tabs", "overview")`. A custom message goes out at once and the tab switch waits for the
+  end of the flush, so "ready" reached the browser first: the overlay lifted, focus moved, and a tab
+  chosen in that moment was switched back to Overview when the flush landed. Both messages now go from
+  `session$onFlushed(..., once = TRUE)`, and `animateCount()` no longer calls `smtLoadDone()` (the hero
+  renders partway through that same flush). Refused loads keep their early `loadDone`; they queue no
+  tab switch.
+- **Picker after a ?site= link:** the picker's first render reached the map while it was hidden, and
+  the leaflet widget holds such a render until its own `resize()` runs. A window resize does not call
+  it, so "change site" showed the zoom buttons and nothing else. The `kickMaps` handler now also calls
+  the widget's `resize()` once the map has a width.
+- **About dialog site code:** `.si-code` (used only in that dialog's title, `server.R:433`) takes the
+  title bar's own text colour. Measured on the rendered SRER dialog with composited backgrounds: light
+  1.11:1 (`#5a6a82` on `#256f41`) before and 6.12:1 after; dark 1.28:1 (`#a4c0aa` on `#4eb86a`) before
+  and 6.96:1 after, the same as the title beside it.
+- **Verified (this Mac, R 4.5.2, Playwright 1.62.1 with Chromium 151, port 7432):** before is a
+  `git archive` of `main` at `9d025b8`, after is the branch's runtime files. Another tab is clicked in a
+  microtask right after the ready routine runs, then read 2 s later.
+
+  | | before | after |
+  |---|---|---|
+  | cold `?site=` SRER, HARV, KONZ x 3: tab kept | 0 of 9 | 9 of 9 |
+  | site changes in one session: tab kept | 0 of 3 (started from the bare address: after a `?site=` link the picker was blank) | 3 of 3 (started from a `?site=` link) |
+  | ready before the hero names the site | 9 of 9 cold, 3 of 3 changes | 0 of 9, 0 of 3 |
+  | count-ups at their targets when read | 9 of 12 (the 3 HARV cold runs read 0 to 6 of 1,383: the values came about 1.7 s after ready) | 12 of 12 |
+  | `?site=` kept in the address | 12 of 12 | 12 of 12 |
+  | focus at ready | the page body on cold loads (no overlay, nothing to restore); the Overview tab link in main on site changes | the same |
+  | console errors | 0 at 1440 px | 0 at 1440 px and 0 at 390 px (390: 9 of 9 and 3 of 3 kept) |
+
+  On `main` the tab switch landed 440 to 1,778 ms after ready on cold loads and 37 to 61 ms after it on
+  site changes. `scripts/check_tab_after_load.mjs` fails 4 of 4 on `main` (3 cold loads switched back;
+  the picker blank after a `?site=` link: 0 layers, 0 tiles, 1092 px wide) and passes 7 of 7 on the
+  branch (the picker has 50 layers and 10 tiles after the link, 52 and 20 after HARV).
+  `scripts/test_ready_signal.R` fails 6 of its 7 checks on `main`'s files, and the two new browser
+  contracts fail there too. `BOOT_PORT=7432 bash ci/local.sh` passes: 7 ready-signal checks, the browser
+  contracts, the bundle, parity and runtime gates, manifest 77 files, 86 climate checks with 5 skipped,
+  boot ok.
+- **Not verified:** the deployed app, GitHub CI on the pull request, WebKit and Firefox, a person's own
+  click timing on a slow network (the check clicks in a microtask, the tightest case it can make), dark
+  mode outside the About dialog.
+- **Next action:** the lead reviews the draft PR.
