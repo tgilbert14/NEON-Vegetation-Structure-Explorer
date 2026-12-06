@@ -1385,3 +1385,29 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
   click timing on a slow network (the check clicks in a microtask, the tightest case it can make), dark
   mode outside the About dialog.
 - **Next action:** the lead reviews the draft PR.
+
+### 2026-12-06 MST - the loading overlay's safety net / [Claude]
+
+- **Scope:** the same branch, `fix/ready-after-flush`, draft PR #27, on the lead's decision after the
+  entry above. The hero count-up no longer lifts the overlay, so a load path that never sends `loadDone`
+  would hold the page until a reload.
+- **Changed:** `smtLoadStart()` in `www/app.js` keeps its 25 s note, adds a second note at 90 s ("Still
+  working after 90 seconds. This notice closes in 5 seconds; if the place has not opened, choose it
+  again.") and calls `smtLoadDone` 5 s later. Each step is stored in `smtSafetyTimer`, which
+  `smtLoadDone()` and the next `smtLoadStart()` clear first, so an earlier load's lift cannot close a
+  later load's overlay. Small Mammal's own net (`www/app.js:220` there) leaves its 5 s step untracked.
+  `scripts/check_browser_contracts.mjs` had forbidden any timer that lifts the overlay; that rule came in
+  with `c63a65b` (2026-07-19), which also removed the old 4 s net while the count-up still lifted the
+  overlay. It is replaced by a rule that requires this net and allows no other timed lift. The wording of
+  check 6 in `scripts/test_ready_signal.R` follows. `scripts/check_tab_after_load.mjs` gains a safety-net
+  section on Playwright's clock, because the app has no test hook for its timers.
+- **Verified (this Mac, R 4.5.2, Chromium 151, port 7432):** the browser check passes 11 of 11 on the
+  branch: the 7 tab and picker checks, and the overlay up at 89 s with the 25 s note, up at 91 s with the
+  90 s note, down with the page usable at 96 s, and a start right after a `loadDone` at 92 s still up 10 s
+  later. It fails 2 of 5 on the previous head `2d47fcf` (still up at 96 s) and 1 of 5 on a copy with the
+  lift step untracked (the second start's overlay lifted early). The new contract rule fails all 8
+  mutations tried and passes the branch. `BOOT_PORT=7432 bash ci/local.sh` passes; `node ci/manifest.mjs
+  fix` changed one checksum (`www/app.js`).
+- **Not verified:** the deployed app, and a real load that runs past 95 s (the net was driven by calling
+  `smtLoadStart()` with no load behind it).
+- **Next action:** the lead reviews draft PR #27.
