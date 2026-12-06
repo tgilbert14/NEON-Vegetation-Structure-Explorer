@@ -75,7 +75,7 @@ Rscript --vanilla scripts/validation/test_runtime_bundle_gate.R
 # clock, and every other package from the dated snapshot.
 Rscript --vanilla scripts/verify_manifest.R
 
-# The shared climate layer, version 2026-12-2 (R/climate.R, data/climate.rds,
+# The shared climate layer, version 2026-12-3 (R/climate.R, data/climate.rds,
 # data/driver_priors.csv, copied byte for byte): its own tests, then the check
 # that a missing or mismatched file, or a publish list without them, fails here
 # instead of hiding the climate card.

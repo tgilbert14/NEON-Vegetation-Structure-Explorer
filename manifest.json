@@ -3112,7 +3112,7 @@
       "checksum": "7996ccc3a5c60d351502d88b960cac1c"
     },
     "data/driver_priors.csv": {
-      "checksum": "3211b65ebb1fd9c91ed950845e0bf856"
+      "checksum": "1d82047d27a7f57f1f1b57ea79518138"
     },
     "data/search_index.rds": {
       "checksum": "6b1eeab3f919fce1ee0eaaf38a896c60"
@@ -3247,7 +3247,7 @@
       "checksum": "f1724cfbdaea2c252f9dba1c9dd5c042"
     },
     "global.R": {
-      "checksum": "1823aa1a17af5dd6c5566ed274ed34dc"
+      "checksum": "847870aed29973aab3c8c2b8d7e25332"
     },
     "R/annual_signals.R": {
       "checksum": "e4a7374ffe533d6e95072064f02fb520"
@@ -3256,7 +3256,7 @@
       "checksum": "61566309928c76ab0f752865863d7da3"
     },
     "R/climate.R": {
-      "checksum": "a0d4fd83b9148536b6a97cab6795e3a9"
+      "checksum": "bb8fc3a7c76767fb7a75c3b961291e2b"
     },
     "R/map_picker.R": {
       "checksum": "c86379a3c534368a8e579bc0db03907f"

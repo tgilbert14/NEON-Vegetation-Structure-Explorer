@@ -60,7 +60,7 @@ source("R/veg_helpers.R", local = FALSE)
 source("R/report_pdf.R", local = FALSE)
 source("R/map_picker.R", local = FALSE)   # reusable national site-picker map (flagship front door)
 source("R/build_receipt.R", local = FALSE)   # deployed file set + ddl-build-digest meta tag
-source("R/climate.R", local = FALSE)         # shared climate layer 2026-12-2 (a byte-for-byte copy; never edit here)
+source("R/climate.R", local = FALSE)         # shared climate layer 2026-12-3 (a byte-for-byte copy; never edit here)
 source("R/annual_signals.R", local = FALSE)  # yearly tree-growth series (Atlas feed) and the climate card's app-side parts
 
 NEON_DPID <- "DP1.10098.001"   # Vegetation structure
