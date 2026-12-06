@@ -9,10 +9,11 @@
 function animateCount(el) {
   if (el.dataset.animated === "1") return;
   el.dataset.animated = "1";
-  // A freshly-rendered hero counter means a site just finished loading — the
-  // most reliable signal to dismiss the loading overlay (no reliance on a
-  // custom Shiny message, which doesn't always register in time).
-  if (typeof smtLoadDone === "function") smtLoadDone();
+  // The counter only counts. It used to lift the loading overlay as soon as it
+  // rendered, but it renders partway through the flush that also carries the
+  // server's switch to Overview (the browser applies a message's values before
+  // its input updates), so a tab chosen then was switched back. Only the
+  // server's loadDone, sent after that flush, lifts the overlay.
   const rawTarget = el.getAttribute("data-target") || "–";
   const target = parseFloat(rawTarget);
   if (!Number.isFinite(target)) {
@@ -141,8 +142,9 @@ function smtLoadDone() {
   clearTimeout(smtSafetyTimer);
   var ov = document.getElementById("loadOverlay");
   var wasOpen = !!(ov && ov.getAttribute("aria-hidden") === "false");
-  // Both Shiny and each freshly rendered counter can report completion. Only
-  // the first signal owns focus restoration; later signals must be no-ops.
+  // Only the server's loadDone calls this, after the flush that opens the
+  // place. A loadDone with no overlay up (a ?site= link, a refused load) has no
+  // focus to restore and is a no-op.
   if (!wasOpen && !smtInertState.length) return;
   if (ov) {
     ov.style.display = "none";

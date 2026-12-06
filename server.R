@@ -258,7 +258,17 @@ server <- function(input, output, session) {
     lab_controls <- c("labTreeSel", "pinViewedBtn")
     if (length(rv$lab_keys)) lapply(lab_controls, shinyjs::enable) else lapply(lab_controls, shinyjs::disable)
     session$sendCustomMessage("siteCtx", list(site = rv$site %||% "site"))
-    nav_select("tabs", "overview"); session$sendCustomMessage("countUp", list()); session$sendCustomMessage("loadDone", list())
+    nav_select("tabs", "overview")
+    # Say ready only after this flush. nav_select() and the picker updates above
+    # wait for the end of the flush, but a custom message goes out at once: sent
+    # here, "ready" reached the browser first, the overlay lifted and focus moved,
+    # and a tab chosen in that moment was switched back to Overview when the flush
+    # arrived. The browser handles messages in order, so by "ready" the switch to
+    # Overview is applied and focus lands on the tab that is open.
+    session$onFlushed(function() {
+      session$sendCustomMessage("countUp", list())
+      session$sendCustomMessage("loadDone", list())
+    }, once = TRUE)
     invisible(TRUE)
   }
   load_site <- function(site, requested_channel = NULL) {
