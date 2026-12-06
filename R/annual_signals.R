@@ -360,7 +360,7 @@ veg_climate_card <- function(ln, site) {
   site_note <- unname(VEG_CLIMATE_CARD_NOTES[toupper(site %||% "")])
   tags <- htmltools::tags
   line <- function(cls, x) if (!is.null(x) && length(x) == 1L && !is.na(x) && nzchar(x))
-    tags$div(class = paste("ec-clim-line", cls), x)
+    tags$div(class = paste("ec-clim-line", cls), climate_nbsp(x))
   tags$div(class = "ec ec-climate rail-weak", id = "climateCard",
     tags$div(class = "ec-eyebrow", bsicons::bs_icon("cloud-sun", `aria-hidden` = "true"),
              tags$span("this site's climate driver")),
@@ -436,7 +436,7 @@ veg_climate_detail <- function(test, ln, f, plots, site, clim) {
         "daily 1 km estimates at the site's coordinates for %d to %d."),
         htmltools::htmlEscape(clim$meta$doi, attribute = TRUE), clim$meta$years[1], clim$meta$years[2])))
   htmltools::tagList(
-    tags$p(tags$b(ln$setting)),
+    tags$p(tags$b(climate_nbsp(ln$setting))),
     if (!is.null(why_row)) tags$p(tags$b("Why this driver. "), paste0(sub("\\.$", "", why_row$reason), ". "), src),
     untested,
     years_part,

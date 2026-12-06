@@ -34,9 +34,11 @@ card_text <- function(ln) unlist(ln[intersect(names(ln), c("setting", "driver", 
 html_of <- function(x) paste(as.character(htmltools::renderTags(x)$html), collapse = "\n")
 CARDS <- stats::setNames(lapply(SITES, card), SITES)
 
-# The house rules on every word the card or its detail can show.
+# The house rules on every word the card or its detail can show. The page's
+# lines carry climate_nbsp()'s no-break space beside "=" and before a degree
+# value, and R's \s does not match it, so it is read as a space here.
 banned <- function(x) {
-  x <- paste(x, collapse = "\n")
+  x <- gsub(intToUtf8(160L), " ", paste(x, collapse = "\n"), fixed = TRUE)
   c(em_dash = grepl("—", x), banned_word = grepl("\\b(drives|causes|explains)\\b", x, ignore.case = TRUE),
     capital_p = grepl("(^|[.!?]\\s+)p\\s*(=|under)", x) || grepl("\\bP = ", x),
     r_or_p = grepl("\\br\\s*=|\\bp\\s*=|p under", x), na = grepl("\\bNA\\b", x))
@@ -217,5 +219,55 @@ check(length(none_with_years) > 0L &&
 txt <- c(VEG_CLIMATE_CARD_NOTES, ANNUAL_SIGNALS_TEXT, annual_signals_thin_rule(), unique(FEED$note), unique(FEED$unit),
          unique(FEED$effort_unit))
 check(!any(banned(txt)[c("em_dash", "banned_word", "capital_p")]), "the feed's words keep the same rules")
+
+cat("\n## A degree value stays on one line of the page (layer 2026-12-4)\n")
+# climate_nbsp() puts a no-break space beside the "=" in "r = " and "p = " and
+# between a number and its degrees C, so a phone does not break a value from
+# its unit. It goes where a line becomes HTML: the line() helper that writes
+# every card line, and the detail's setting line. The reason under "Why this
+# driver" and the "A test waits for" text are table text and stay as they are.
+# These checks fail on main ef0c11b, where the lines print the plain text.
+fn_of <- function(e) if (is.call(e) && is.name(e[[1]])) as.character(e[[1]]) else ""
+calls_where <- function(e, keep) {
+  if (!is.call(e)) return(list())
+  out <- if (keep(e)) list(e) else list()
+  for (i in seq_along(e)[-1L]) if (!identical(e[[i]], quote(expr = ))) out <- c(out, calls_where(e[[i]], keep))
+  out
+}
+signal_exprs <- parse("R/annual_signals.R", keep.source = FALSE)
+fn_body <- function(name) {
+  hit <- Filter(function(e) is.call(e) && identical(e[[1]], as.name("<-")) && identical(e[[2]], as.name(name)), signal_exprs)
+  if (length(hit) == 1L) hit[[1]][[3]] else NULL
+}
+clim_line_divs <- calls_where(fn_body("veg_climate_card"), function(e) {
+  identical(e[[1]], quote(tags$div)) && is.call(e[["class"]]) &&
+    identical(e[["class"]][[2]], "ec-clim-line")
+})
+check(length(clim_line_divs) == 1L && {
+        a <- as.list(clim_line_divs[[1]])[-1L]
+        a <- a[names(a) != "class"]
+        length(a) == 1L && identical(a[[1]], quote(climate_nbsp(x)))
+      },
+      "R/annual_signals.R: the line() helper writes every card line through climate_nbsp()")
+setting_bold <- calls_where(fn_body("veg_climate_detail"), function(e) {
+  identical(e[[1]], quote(tags$b)) && length(e) == 2L && !is.character(e[[2]])
+})
+nbsp_in_detail <- calls_where(fn_body("veg_climate_detail"), function(e) identical(fn_of(e), "climate_nbsp"))
+check(length(setting_bold) == 1L && identical(setting_bold[[1]][[2]], quote(climate_nbsp(ln$setting))) &&
+        length(nbsp_in_detail) == 1L,
+      "R/annual_signals.R: the detail's setting line goes through climate_nbsp(), and nothing else in the detail does")
+nb <- intToUtf8(160L); deg_c <- paste0(intToUtf8(176L), "C")
+deg_sites <- SITES[vapply(SITES, function(s) grepl(paste0("[0-9] ", deg_c), CARDS[[s]]$ln$setting), logical(1))]
+check(length(deg_sites) > 0L &&
+        all(vapply(deg_sites, function(s) {
+          h <- html[[s]]
+          lengths(regmatches(h, gregexpr(paste0("[0-9]", nb, deg_c), h))) == 2L &&
+            !grepl(paste0("[0-9] ", deg_c), h)
+        }, logical(1))),
+      sprintf("the card and detail of the %d sites whose setting line holds a degree value (%s) keep each value on one line",
+              length(deg_sites), paste(deg_sites, collapse = ", ")))
+check(all(banned(climate_nbsp(c("r = +0.65", "Weak link: p = 0.04")))[c("r_or_p", "capital_p")] == c(TRUE, FALSE)) &&
+        banned(climate_nbsp("No clear link. p = 0.2"))[["capital_p"]],
+      "banned() still finds an r or a p that climate_nbsp() has bound, so the checks above see the page's text")
 
 cat("\nAll annual-signal and climate-card checks passed.\n")
