@@ -1411,3 +1411,62 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
 - **Not verified:** the deployed app, and a real load that runs past 95 s (the net was driven by calling
   `smtLoadStart()` with no load behind it).
 - **Next action:** the lead reviews draft PR #27.
+
+### 2026-12-06 MST - climate layer 2026-12-4, `climate_nbsp()` on the climate card, the CI template's setter scan and phone session / [Claude]
+
+- **Scope:** branch `layer/2026-12-4` from `main` at `ef0c11b` in its own worktree, a draft PR to `main`,
+  following `neon-polish-2026-12/BATCH-2026-12-06-RULES.md` and the 2026-12-4 rollout brief. Runtime:
+  `R/climate.R`, `data/driver_priors.csv`, `R/annual_signals.R`. Checks: `scripts/test_climate.R` (the
+  release's test) and `scripts/test_annual_signals.R`. From the suite CI template at TG-Data-Apps
+  `990deec`: `.github/workflows/check.yml` (one step name), `ci/README.md`, `ci/local.sh`, `ci/parse.R`,
+  the new `ci/phone.mjs`, `ci/setter-priority.R` and `ci/setter-priority.allow` (empty), and the phone
+  lines in `ci/app.conf`. `node ci/manifest.mjs fix` changed three checksums (the two layer files and
+  `R/annual_signals.R`). No change to the bundles, `data-sample/`, the builder, curation, validation or
+  the refresh workflow; no NEON request.
+- **Copied byte for byte** from the 2026-12-4 release: `R/climate.R` (md5 `e30e92d5`),
+  `data/driver_priors.csv` (`97cccfda`) and its test as `scripts/test_climate.R` (`14b198e3`).
+  `data/climate.rds` is unchanged (`7996ccc3`). The release is wording only and changes no tree-growth
+  row, so no card here changes its text. The version comments and docs that name 2026-12-3
+  (`global.R:63`, `ci/test.sh:82`, `README.md:151` and `:181`, `docs/SCIENCE-CONTRACT.md:233` and `:241`)
+  stay: the rollout brief changes only a pin a test needs, and none here does.
+- **`climate_nbsp()`** puts a no-break space beside the "=" in "r = " and "p = " and before a degrees C
+  value. In `R/annual_signals.R`: the `line()` helper (`:363`), which writes every card line (setting,
+  driver, caveat, note, pixel caveat and the app's own site note), and the detail's setting line
+  (`:439`). Not the line under "Why this driver" or "A test waits for" (table text). No card or detail at
+  the 42 sites prints an r or a p (tree growth is not tested in this release); 8 setting lines hold a
+  degrees C value: DELA, DSNY, GUAN, JERC, LAJA, LENO, OSBS and TALL. The app's own statistics stay as
+  they were: the scatter hover text "Spearman r = ..., p = ..." (`server.R:1024`) and the screen rule in
+  `ui.R:194`.
+- **Checks:** a new section in `scripts/test_annual_signals.R`, "A degree value stays on one line of the
+  page", with four checks: the `line()` helper's text goes through `climate_nbsp(x)`; the detail's
+  setting line goes through it and nothing else in the detail does; the card and detail of the 8
+  degree-value sites hold each value bound by U+00A0 and none with a plain space; `banned()` still finds
+  an r or a p that `climate_nbsp()` has bound. With `main`'s `R/annual_signals.R` (the new layer and test
+  beside it) the section stops at its first check, exit 1. `banned()` now reads U+00A0 as a space: R's
+  `\s` and `[[:space:]]` do not match U+00A0, so a bound "r = " would otherwise slip past the "no card or
+  detail has an r, a p" check. With that fold removed the guard check fails, exit 1.
+- **Measured (this Mac, macOS 27.2.1 arm64, R 4.5.2, shiny 1.14.0, Playwright 1.62.1 Chromium; `main`
+  from `git archive`; `VST_LIVE=0`, no token):** for each line on screen in the card and the open detail
+  that holds a degrees C value, a DOM Range from the number to the end of "°C" and the line boxes
+  `Range.getClientRects()` returns. At 375 and 1440 px, 0 of 14 values broke at 7 sites on `main` and on
+  the branch; the branch holds U+00A0 in all 14. A width scan from 320 to 480 px in 4 px steps broke 7 of
+  574 on `main` (GUAN's "3 °C": the card at 332 to 344 px, the detail at 320 to 328 px) and 0 of 574 on
+  the branch. 0 console errors.
+- **LAJA, outside this change:** a `?site=LAJA` load never names LAJA in the hero band within 120 s, on
+  `main` and on the branch alike: the site input reads LAJA, with no notice and no console error. Not
+  looked into; LAJA's degree value is covered by the rendered check above, not in a browser.
+- **Refresh inventory:** the layer adds no file. `data/` and `data-sample/` hold the same paths as
+  `main`; the manifest's 77 keys are `main`'s and equal the inspector's `EXPECTED_RUNTIME_FILES` and
+  `veg_app_files()`; `expected_paths` in `refresh-data.yml`, `scripts/validation/inspect_vegetation_candidate.py`
+  and its sha256 pin in `ci/test.sh` are unchanged, and no committed receipt or digest pins the bytes of
+  `R/annual_signals.R`. Nothing there needed a change.
+- **CI template:** `ci/parse.R` runs `ci/setter-priority.R`: "setters ok: 38 observers in 13 R files".
+  The 15 shared files equal the template byte for byte; the allow list stays empty.
+- **Local:** `BOOT_PORT=7771 bash ci/local.sh` passed (2 min 26 s): 90 climate checks with 6 skipped,
+  the annual-signal and climate-card checks, the bundle gates, boot ok, "phone ok: ?site=SRER, then HARV
+  through the picker, at 390 px; the band named HARV 1330 ms after Explore; no update refused", manifest
+  77 files. `NODE_PATH=/nonexistent BOOT_PORT=7773 bash ci/local.sh` passed (2 min 17 s) with the one
+  line "phone check skipped: Playwright cannot be imported".
+- **Not verified:** the pull request's CI at the time of this entry, WebKit and Firefox, a real phone, the
+  deployed app, LAJA in a browser, the refresh workflow on GitHub (not dispatched).
+- **Next action:** the lead reviews the draft PR.
