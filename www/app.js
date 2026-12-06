@@ -256,8 +256,20 @@ document.addEventListener("DOMContentLoaded", function () {
     // invalidateSize. Fire across several frames so the page_fillable layout
     // (and the relocated select-panel) settles its width before Leaflet measures,
     // or the map captures a half-width and paints narrow.
+    // A ?site= link opens a place before the picker map is ever shown, and
+    // leaflet holds back a render that reaches a hidden map until the widget's
+    // own resize() runs; a window resize alone left "change site" showing zoom
+    // buttons with no tiles and no dots. So each kick also resizes the picker
+    // widget once it has a width.
     Shiny.addCustomMessageHandler("kickMaps", function (_msg) {
-      var kick = function () { try { window.dispatchEvent(new Event("resize")); } catch (e) {} };
+      var kick = function () {
+        try { window.dispatchEvent(new Event("resize")); } catch (e) {}
+        try {
+          var el = document.getElementById("picker-map"),
+              w = el && window.HTMLWidgets && HTMLWidgets.find("#picker-map");
+          if (w && w.resize && el.clientWidth > 0) w.resize(el.clientWidth, el.clientHeight);
+        } catch (e) {}
+      };
       requestAnimationFrame(kick);
       [80, 250, 500, 900].forEach(function (t) { setTimeout(kick, t); });
     });
