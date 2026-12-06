@@ -5,9 +5,11 @@
 # growth is not tested against the weather in this release, and these checks
 # hold the card, its detail and the feed to that.
 #   Rscript --vanilla scripts/test_annual_signals.R
-# A few checks name today's numbers (RELEASE-2026, data through 2024-12-31:
-# 14 cards with a stated expectation, HARV 4 years, SERC 6). A data refresh
-# that moves them fails here so a person looks before the card changes.
+# Two checks name today's numbers (RELEASE-2026, data through 2024-12-31:
+# HARV 4 years, SERC 6). A data refresh that moves them fails here so a
+# person looks before the card changes. Checks on the shared layer's output
+# read its rules from data/driver_priors.csv and climate.rds rather than
+# its exact wording, so a re-copy of a newer layer needs no edit here.
 # scripts/check_annual_signals.R separately proves the committed feed equals
 # a rebuild from the committed bundles.
 # ===========================================================================
@@ -85,22 +87,35 @@ check(all(vapply(CARDS, function(x) !is.null(x$ln) && x$ln$tier %in% c("not_test
 check(all(vapply(CARDS, function(x) is.null(x$t$links) || all(is.na(x$t$links$r) & is.na(x$t$links$p)), logical(1))) &&
         all(vapply(CARDS, function(x) identical(x$t$tried, 0L), logical(1))),
       "climate_driver_test() returns no r and no p and tries nothing")
+# "Not tested in this release" plus the number of years: the lead's wording,
+# and the count the layer prints (checked as a number, not as a phrase).
+untested_with <- function(caveat, n) is.character(caveat) && length(caveat) == 1L &&
+  startsWith(caveat, "Not tested in this release") && grepl(sprintf("\\b%d\\b", n), caveat)
 y8 <- data.frame(year = 2014:2021, value = c(0.2, 0.1, 0.3, 0.2, 0.25, 0.15, 0.3, 0.2))
 t8 <- climate_driver_test(CLIM, "HARV", "veg_dbh_increment", y8)
-check(all(is.na(t8$links$r)) && identical(climate_card_lines(t8, "Tree growth", "trees")$caveat,
-                                         "Not tested in this release: 8 years on file."),
-      "even 8 years give no r: the card says how many years are on file")
+c8 <- climate_card_lines(t8, "Tree growth", "trees")$caveat
+check(all(is.na(t8$links$r)) && identical(t8$tried, 0L) && untested_with(c8, 8L),
+      sprintf("even 8 years give no r: the card says how many years are on file (\"%s\")", c8))
 t5 <- climate_driver_test(CLIM, "HARV", "veg_dbh_increment", y8[1:5, ])
-check(identical(climate_card_lines(t5, "Tree growth", "trees")$caveat, "Not tested in this release: 5 of 6 years so far."),
-      "below six the card counts the years so far")
+c5 <- climate_card_lines(t5, "Tree growth", "trees")$caveat
+check(all(is.na(t5$links$r)) && untested_with(c5, 5L) && grepl("\\b6\\b", c5),
+      sprintf("below six the card counts the years so far against six (\"%s\")", c5))
 bad <- do.call(rbind, lapply(SITES, function(s) banned(card_text(CARDS[[s]]$ln))))
 check(!any(bad), "no card line has an r, a p, NA, an em dash, or drives, causes or explains")
 lead <- SITES[vapply(CARDS, function(x) identical(x$ln$tier, "not_tested"), logical(1))]
 check(all(vapply(lead, function(s) startsWith(CARDS[[s]]$ln$caveat, "Not tested in this release"), logical(1))),
       "every card with a stated expectation says Not tested in this release")
-check(length(lead) == 14L && setequal(lead, c("ABBY", "BART", "BLAN", "GRSM", "HARV", "MLBS", "ORNL", "SCBI", "SERC",
-                                              "STEI", "TREE", "UKFS", "UNDE", "WREF")),
-      "14 sites state a low-confidence expectation (12 temperate forest, 2 maritime); 28 state none")
+# Where the shared table states an expectation for tree growth (a lead row for
+# the site's setting, or one written for the site), and nowhere else.
+veg_rows <- CLIM$priors[CLIM$priors$response == "veg_dbh_increment", , drop = FALSE]
+row_site <- ifelse(is.na(veg_rows$site), "", veg_rows$site)
+setting_of <- stats::setNames(CLIM$settings$setting, CLIM$settings$site)
+stated <- SITES[vapply(SITES, function(s)
+  any(veg_rows$tier %in% "lead" & ((veg_rows$setting %in% setting_of[[s]] & row_site == "") | row_site == s)),
+  logical(1))]
+check(length(lead) >= 1L && setequal(lead, stated),
+      sprintf("a card states an expectation exactly where the table has one: %d sites (%s); %d state none",
+              length(lead), paste(sort(lead), collapse = ", "), length(SITES) - length(lead)))
 
 cat("\n## A plot-set break: only the latest set counts\n")
 check(identical(annual_plot_sets(2016:2024, c(rep(list(LETTERS[1:20]), 3), rep(list(LETTERS[1:5]), 6)), rep(FALSE, 9)),
@@ -120,16 +135,21 @@ fake <- data.frame(site = "XXXX", year = 2016:2021, value = c(1, 2, 3, 4, 5, 6),
 check(identical(annual_signals_card_series(fake)$year, 2020:2021), "the card series is the latest set's non-thin years")
 harv <- annual_signals_years(FEED[FEED$site == "HARV", ])
 check(sum(!harv$thin) > 4L && identical(annual_signals_card_series(FEED[FEED$site == "HARV", ])$year, 2021:2024) &&
-        identical(CARDS$HARV$ln$caveat, "Not tested in this release: 4 of 6 years so far."),
-      sprintf("HARV has %d non-thin years over %d plot sets; the card counts 2021 to 2024 only (4 of 6)",
-              sum(!harv$thin), max(harv$plot_set, na.rm = TRUE)))
-check(identical(CARDS$SERC$ln$caveat, "Not tested in this release: 6 years on file."),
-      "SERC holds 6 years on its latest plot set, still not tested")
+        untested_with(CARDS$HARV$ln$caveat, 4L),
+      sprintf("HARV has %d non-thin years over %d plot sets; the card counts 2021 to 2024 only (\"%s\")",
+              sum(!harv$thin), max(harv$plot_set, na.rm = TRUE), CARDS$HARV$ln$caveat))
+check(nrow(annual_signals_card_series(FEED[FEED$site == "SERC", ])) == 6L && untested_with(CARDS$SERC$ln$caveat, 6L) &&
+        all(is.na(CARDS$SERC$t$links$r)),
+      sprintf("SERC holds 6 years on its latest plot set, still not tested (\"%s\")", CARDS$SERC$ln$caveat))
 
 cat("\n## The sites with no yearly series\n")
-no_series_line <- vapply(SITES, function(s) grepl("no yearly number|No series", CARDS[[s]]$ln$driver %||% ""), logical(1))
-check(setequal(SITES[no_series_line], ANNUAL_SIGNALS_NO_SERIES),
-      sprintf("ANNUAL_SIGNALS_NO_SERIES (%s) is exactly the sites whose card says there is no yearly series",
+# The design note: the desert sites (woody plants remeasured every 3 to 5
+# years) and the tropical dry sites (growth follows the wet season) have no
+# honest yearly series. Read from the layer's settings, not its wording.
+no_series_settings <- c("monsoon_desert", "cold_desert", "tropical_dry")
+check(setequal(names(setting_of)[setting_of %in% no_series_settings & names(setting_of) %in% SITES], ANNUAL_SIGNALS_NO_SERIES) &&
+        all(vapply(ANNUAL_SIGNALS_NO_SERIES, function(s) identical(CARDS[[s]]$ln$tier, "none"), logical(1))),
+      sprintf("ANNUAL_SIGNALS_NO_SERIES (%s) is exactly the desert and tropical dry sites, and none states a driver",
               paste(ANNUAL_SIGNALS_NO_SERIES, collapse = ", ")))
 check(!any(FEED$site %in% ANNUAL_SIGNALS_NO_SERIES), "and those sites have no feed rows")
 detail <- function(s) html_of(veg_climate_detail(CARDS[[s]]$t, CARDS[[s]]$ln, if (nrow(CARDS[[s]]$f)) CARDS[[s]]$f else NULL,
@@ -178,9 +198,11 @@ check(!any(bad[, c("em_dash", "banned_word", "capital_p", "r_or_p")]),
       "no card or detail has an r, a p, an em dash, or drives, causes or explains")
 check(!any(grepl("plotly|scatter|<svg class=\"main-svg", html)), "no card or detail draws a chart")
 check(all(grepl("Not tested in this release.", html, fixed = TRUE)), "every detail says Not tested in this release")
-check(grepl("A test waits for 6 years on one plot set, and dendrometer-band growth.", html[["HARV"]], fixed = TRUE) &&
+harv_wait <- veg_rows$waiting_for[veg_rows$tier %in% "lead" & veg_rows$setting %in% setting_of[["HARV"]] & row_site == ""][1]
+check(!is.na(harv_wait) && nzchar(harv_wait) &&
+        grepl(sprintf("A test waits for %s.", sub("\\.$", "", harv_wait)), html[["HARV"]], fixed = TRUE) &&
         lengths(regmatches(html[["HARV"]], gregexpr("<td>yes</td>", html[["HARV"]]))) == 4L,
-      "HARV's detail says what a test waits for and marks 4 counted years")
+      sprintf("HARV's detail says what a test waits for (%s) and marks 4 counted years", harv_wait))
 txt <- c(VEG_CLIMATE_CARD_NOTES, ANNUAL_SIGNALS_TEXT, annual_signals_thin_rule(), unique(FEED$note), unique(FEED$unit),
          unique(FEED$effort_unit))
 check(!any(banned(txt)[c("em_dash", "banned_word", "capital_p")]), "the feed's words keep the same rules")
