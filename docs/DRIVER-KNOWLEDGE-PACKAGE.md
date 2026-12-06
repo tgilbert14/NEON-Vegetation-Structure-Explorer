@@ -38,6 +38,31 @@ v3 family must:
   `n_supported_legacy_schema` column, and the tree-first default channel
   (31 tree / 6 shrub / 5 unavailable).
 
+## The yearly growth feed (2026-12-05): context only
+
+`data/annual_signals.rds` follows `neon-annual-signals-v1`: one signal,
+`veg_dbh_increment` (unit "cm per year, median over plots of each plot's
+median stem increment"; effort "stems remeasured about 1 year apart"), 210
+rows at 30 sites, 2016 to 2024, 73 thin. Every note says "context only, not
+tested against weather" and names the plot count, the plot set (non-thin
+years), pre-March-2020 readings, recorded plot disturbances and a spanned
+hurricane. An adapter must:
+
+- treat it as context: the shared table marks `veg_dbh_increment` testable
+  "no", so it is never a vote or a sign count in this release;
+- count a site's years within one plot set only (the "plot set N" in the
+  note), never across NEON's 2019 and 2020 reselections;
+- never pool it with another product, with the shrub channel, or compare its
+  size between sites;
+- expect no rows at JORN, MOAB, ONAQ, SRER, GUAN and LAJA (no honest yearly
+  series) and none where no tree was remeasured a year apart.
+
+The design note asked for an attribute `vote_eligible = FALSE`. The Atlas's
+`cascade_feed_problems()` rejects any attribute outside the contract's list,
+so the feed does not carry it; the note column says context only instead.
+Vegetation is not yet in the Atlas feed registry, and `veg_ba_ha` stays a
+site-level standing-stock covariate, never a yearly rung.
+
 ## Potential Driver adapter fields (not current Driver schema)
 
 | Field | Meaning | Mandatory support | Driver role |

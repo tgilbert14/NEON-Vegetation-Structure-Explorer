@@ -230,6 +230,56 @@ No bundle, index, support state or estimator formula changed. What changed:
    index `density_ha` (live stems per hectare) and the network chart compares
    only sites with the same default channel, each labelled with its plot count.
 
+### Climate card and yearly growth feed (2026-12-05, shared layer 2026-12-2)
+
+No bundle, index, support state or estimator changed. `tree_growth()` now
+reads its event table from `.growth_events()`, a pure extraction: its output
+is identical at all 42 sites in both channels.
+
+1. **The card.** `R/climate.R`, `data/climate.rds` and
+   `data/driver_priors.csv` are byte-for-byte copies of the suite's shared
+   layer, version 2026-12-2; `climate_ci_check()` in `ci/test.sh` fails if
+   they drift or leave the publish list. The card at the top of the Change
+   tab is `climate_card_lines(climate_driver_test(CLIM, site,
+   "veg_dbh_increment", y), "Tree growth", "trees")`, where `y` is the
+   non-thin years of the latest plot set. The table marks
+   `veg_dbh_increment` testable "no", so the layer returns no r and no p at
+   any series length, and the app draws no scatter. 14 sites (12 temperate
+   forest, 2 maritime conifer) state a low-confidence expectation, April to
+   September rain minus evaporative demand, and read "Not tested in this
+   release: n of 6 years so far." (SERC: "6 years on file."); 28 state no
+   driver and what they wait for. SOAP adds one line naming the 2020 Creek
+   Fire. Basal area is a standing stock and never gets a yearly series.
+2. **The yearly series** (`R/annual_signals.R`). A pair is a bole's two
+   consecutive readings 0.75 to 1.35 years apart under the growth rules
+   (`.growth_events()`: supported events with pre-2020 records admitted, live
+   permanent stems of 10 cm or more, same measuring point, no resurrection),
+   with its change inside the -2 to +5 cm/yr screen. The year is the calendar
+   year of the later reading; a bole with two pairs in one year keeps the
+   later one (281 of 38,030 pairs). Value: the median over plots of each
+   plot's median change. Thin: fewer than 5 plots or 20 stems; the value is
+   kept and the year is not counted. Plot set: consecutive non-thin years one
+   year apart whose plot lists overlap by a Jaccard index of at least 0.5;
+   only the latest set counts (NEON issues 52905, 86204). These rules follow
+   cedar's design note of 2026-12-05 and reproduce its counts: at the 5-plot
+   floor RMNP 7 and SERC 6 years on one plot set, HARV 4.
+3. **No series.** JORN, MOAB, ONAQ and SRER (woody plants remeasured every 3
+   to 5 years) and GUAN and LAJA (growth follows the wet season) have no feed
+   rows, because their stated rows say no yearly series exists; a test ties
+   `ANNUAL_SIGNALS_NO_SERIES` to the card text. CPER, DCFS, DSNY, NOGP, SOAP
+   and WOOD have no tree pair a year apart.
+4. **Disturbance.** A pair across SOAP's 2020-09-04 Creek Fire is left out
+   (none is a year apart today). A pair across Hurricane Michael (JERC,
+   2018-10-11) or Irma (OSBS, 2017-09-11) is kept and its year's note names
+   it; the plot disturbances NEON recorded at the later visit are named too.
+   Pre-March-2020 readings are named in the note.
+5. **The feed** (`data/annual_signals.rds`, contract `neon-annual-signals-v1`)
+   is built by `scripts/build_annual_signals.R` from the committed bundles,
+   with no build date; `scripts/check_annual_signals.R` proves the committed
+   file equals a rebuild. Every note says "context only, not tested against
+   weather". It carries only the contract's attributes, since the Atlas
+   rejects any other, so `vote_eligible = FALSE` is not an attribute.
+
 ## Identity and support
 
 - Physical plant: `plotID × individualID`.
@@ -442,3 +492,11 @@ Release requires:
 **HOLD / CONTEXT ONLY / NO DRIVER DATA BYTE CHANGE.** The verified release supplies method
 and design evidence, but no Vegetation value becomes a current Driver field
 without a separately reviewed Driver parity/rebuild receipt.
+
+From 2026-12-05 the app publishes `data/annual_signals.rds` (yearly tree
+growth, `veg_dbh_increment`) for the Atlas to read later, context only: it is
+not tested against weather here, Vegetation is not yet in the Atlas feed
+registry, and no Driver byte changes. Before any test: a growth year defined
+from dormant-season readings, each plot set detrended, and, at the sites NEON
+bands, dendrometer growth (cedar's design note, 2026-12-05). Never pool it with
+another product or compare its size between sites.
