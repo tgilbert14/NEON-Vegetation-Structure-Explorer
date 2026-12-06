@@ -12,8 +12,9 @@ function animateCount(el) {
   // The counter only counts. It used to lift the loading overlay as soon as it
   // rendered, but it renders partway through the flush that also carries the
   // server's switch to Overview (the browser applies a message's values before
-  // its input updates), so a tab chosen then was switched back. Only the
-  // server's loadDone, sent after that flush, lifts the overlay.
+  // its input updates), so a tab chosen then was switched back. The server's
+  // loadDone, sent after that flush, lifts the overlay (or, when none comes,
+  // the 95 s safety net in smtLoadStart()).
   const rawTarget = el.getAttribute("data-target") || "–";
   const target = parseFloat(rawTarget);
   if (!Number.isFinite(target)) {
@@ -61,6 +62,12 @@ document.addEventListener("DOMContentLoaded", function () {
 // stand/size profiles) whose duration we can't know, so we show an INDETERMINATE
 // animated bar (no fake %) on an OPAQUE backdrop, raised client-side on the click.
 var smtSafetyTimer = null;
+// A long load gets a note at 25 s and another at 90 s. If no loadDone has come
+// 5 s after that, the overlay lifts by itself, so a load path that never sends
+// loadDone cannot hold the page until a reload.
+var SMT_SLOW_NOTE_MS = 25000;
+var SMT_LATE_NOTE_MS = 90000;
+var SMT_LIFT_AFTER_NOTE_MS = 5000;
 var smtLastFocus = null;
 var smtInertState = [];
 
@@ -132,19 +139,28 @@ function smtLoadStart(label) {
   smtSetLoadBoundary(true);
   try { ov.focus({ preventScroll: true }); } catch (e) { ov.focus(); }
   if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }  // tactile "got it"
+  // Each step stores its timer in smtSafetyTimer, so smtLoadDone() and the next
+  // smtLoadStart() clear whichever step is pending and an earlier load's lift
+  // cannot close a later load's overlay.
   clearTimeout(smtSafetyTimer);
   smtSafetyTimer = setTimeout(function () {
     var slowNote = document.querySelector(".load-note");
     if (slowNote) slowNote.textContent = "Still working. This place has more measurements to open.";
-  }, 25000);
+    smtSafetyTimer = setTimeout(function () {
+      var lateNote = document.querySelector(".load-note");
+      if (lateNote) lateNote.textContent = "Still working after 90 seconds. This notice closes in 5 seconds; if the place has not opened, choose it again.";
+      smtSafetyTimer = setTimeout(smtLoadDone, SMT_LIFT_AFTER_NOTE_MS);
+    }, SMT_LATE_NOTE_MS - SMT_SLOW_NOTE_MS);
+  }, SMT_SLOW_NOTE_MS);
 }
 function smtLoadDone() {
   clearTimeout(smtSafetyTimer);
   var ov = document.getElementById("loadOverlay");
   var wasOpen = !!(ov && ov.getAttribute("aria-hidden") === "false");
-  // Only the server's loadDone calls this, after the flush that opens the
-  // place. A loadDone with no overlay up (a ?site= link, a refused load) has no
-  // focus to restore and is a no-op.
+  // The server's loadDone calls this after the flush that opens the place; the
+  // safety net in smtLoadStart() calls it when no loadDone has come 95 s after
+  // the load started. A call with no overlay up (a ?site= link, a refused load,
+  // a loadDone after the safety lift) has no focus to restore and is a no-op.
   if (!wasOpen && !smtInertState.length) return;
   if (ov) {
     ov.style.display = "none";
