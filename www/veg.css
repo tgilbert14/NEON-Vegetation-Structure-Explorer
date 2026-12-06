@@ -585,3 +585,22 @@ button.podium-card { display: block; }
 .fast-dt td, .fast-dt th { white-space: normal; word-break: normal; }
 .fast-dt td .dim { font-size: 11.5px; }
 @media (max-width: 575px) { .fast-dt td, .fast-dt th { padding: 6px 4px !important; font-size: 12px; } }
+
+/* ---- the site's stated climate driver (top of the Change tab) ------------
+   The layer's lines, this app's one site line, and the link to the detail.
+   Kept small: tree growth is not tested against the weather in this release. */
+.ec-climate { margin: 2px 0 14px; padding: 10px 14px 9px 16px; }
+/* as wide as the growth chart's column below it (layout_columns 7 of 12 from md) */
+@media (min-width: 768px) { .ec-climate { max-width: calc(58.333% - 0.5rem); } }
+.ec-clim-line { font-size: 14px; line-height: 1.45; color: var(--ink); margin-top: 4px; }
+.ec-clim-setting { font-weight: 700; }
+.ec-clim-caveat { color: var(--muted); font-size: 13px; }
+.ec-clim-site { font-size: 13px; color: var(--bark, #8a5a2b); }
+.ec-clim-more { margin-top: 7px; font-size: 13px; }
+.ec-clim-more a { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.clim-note { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 8px 0; }
+.clim-note b { color: var(--ink); }
+.clim-years th:last-child, .clim-years td:last-child { text-align: left; }
+[data-bs-theme="dark"] .ec-clim-site { color: #e0b43a; }
+@media (max-width: 575px) { .ec-clim-line { font-size: 13.5px; } .ec-clim-caveat, .ec-clim-site { font-size: 12.5px; } }
+@media (prefers-reduced-motion: reduce) { .ec-climate { animation: none; } }

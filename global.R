@@ -60,6 +60,8 @@ source("R/veg_helpers.R", local = FALSE)
 source("R/report_pdf.R", local = FALSE)
 source("R/map_picker.R", local = FALSE)   # reusable national site-picker map (flagship front door)
 source("R/build_receipt.R", local = FALSE)   # deployed file set + ddl-build-digest meta tag
+source("R/climate.R", local = FALSE)         # shared climate layer 2026-12-2 (a byte-for-byte copy; never edit here)
+source("R/annual_signals.R", local = FALSE)  # yearly tree-growth series (Atlas feed) and the climate card's app-side parts
 
 NEON_DPID <- "DP1.10098.001"   # Vegetation structure
 
@@ -842,6 +844,16 @@ SITE_INDEX <- if (VEG_FAMILY_READY) SITE_INDEX_CANDIDATE else NULL
 SITE_DATA_THROUGH <- if (!is.null(SITE_INDEX)) attr(SITE_INDEX, "data_through") else NULL
 SEARCH_INDEX <- if (VEG_FAMILY_READY) SEARCH_INDEX_CANDIDATE else NULL
 BUNDLED <- if (VEG_FAMILY_READY) as.character(SITE_INDEX$site) else character(0)
+
+# The site's climate setting and stated driver (data/climate.rds and
+# data/driver_priors.csv, read by R/climate.R) and this app's yearly growth
+# series (data/annual_signals.rds). A missing or broken file hides the card or
+# its count; ci/test.sh fails first (climate_ci_check(), check_annual_signals.R).
+CLIM <- tryCatch(climate_load("data/climate.rds"), error = function(e) NULL)
+CLIM_FEED <- tryCatch({
+  feed <- readRDS("data/annual_signals.rds")
+  if (length(annual_signals_contract_problems(feed))) NULL else feed
+}, error = function(e) NULL)
 
 bundle_contract_check <- function(bundle, expected_site = NULL,
                                   expected_receipt = SITE_SOURCE_RECEIPT,
