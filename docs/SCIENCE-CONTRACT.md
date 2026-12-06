@@ -256,7 +256,8 @@ is identical at all 42 sites in both channels.
    permanent stems of 10 cm or more, same measuring point, no resurrection),
    with its change inside the -2 to +5 cm/yr screen. The year is the calendar
    year of the later reading; a bole with two pairs in one year keeps the
-   later one (281 of 38,030 pairs). Value: the median over plots of each
+   later one (140 of the 37,541 pairs at the sites the feed covers are
+   second pairs and are left out). Value: the median over plots of each
    plot's median change. Thin: fewer than 5 plots or 20 stems; the value is
    kept and the year is not counted. Plot set: consecutive non-thin years one
    year apart whose plot lists overlap by a Jaccard index of at least 0.5;
