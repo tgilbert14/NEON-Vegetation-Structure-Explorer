@@ -3280,13 +3280,13 @@
       "checksum": "a1a98c1d45f2048c6180cd7c423549d2"
     },
     "server.R": {
-      "checksum": "eca5f9f431c1a005d6d302d5d01a94c9"
+      "checksum": "0a799f5a8b66d5d77431f481b54edeeb"
     },
     "ui.R": {
       "checksum": "e423d3049bddbe6b214ffd7a259820a0"
     },
     "www/app.js": {
-      "checksum": "79cf712c696ae57e3a9d4ad5c36a44e3"
+      "checksum": "d46d40d0692f46e1d3821190467ce8ed"
     },
     "www/assets/vegetation-living-poster-840.webp": {
       "checksum": "bb9ba65433b1c0aee8a0563b3fbd4b57"
@@ -3301,7 +3301,7 @@
       "checksum": "2e01dcbf3ffab9dad143154e0258e51d"
     },
     "www/styles.css": {
-      "checksum": "9ab19bd59c29ee70aaeff0e1df59aff6"
+      "checksum": "f53b7e700ec4b85d697c0adf032acfd9"
     },
     "www/veg.css": {
       "checksum": "87f72407de9db9141464fa1eb0779d65"
