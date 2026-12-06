@@ -114,6 +114,20 @@ if (!/id\s*=\s*["']loadOverlay["']/.test(ui) ||
 if (/setTimeout\([^)]*smtLoadDone/s.test(app)) {
   throw new Error("loading overlay must not auto-dismiss before the server reports completion");
 }
+// After a ?site= link the picker map was never shown, and leaflet holds the
+// render it received while hidden until the widget's own resize() runs, so
+// "change site" showed zoom buttons with no tiles or dots (2026-12-05). The
+// kickMaps handler resizes the picker widget once it has a width.
+const kickStart = app.indexOf('addCustomMessageHandler("kickMaps"');
+const kickBlock = kickStart >= 0 ? app.slice(kickStart, app.indexOf("});", kickStart) + 3) : "";
+for (const token of ['HTMLWidgets.find("#picker-map")', "el.clientWidth > 0", "w.resize(el.clientWidth, el.clientHeight)"]) {
+  requireText(kickBlock, token, `the kickMaps handler must resize the picker map widget: missing ${token}`);
+}
+// The About dialog's site code sits in the pine title bar: it takes the bar's
+// own colour (muted grey measured 1.1:1 in light and 1.3:1 in dark).
+if (!/\.si-code\s*\{[^}]*color:\s*inherit/.test(styles)) {
+  throw new Error("the About dialog's site code must take the title bar's text colour (color: inherit)");
+}
 for (const token of [
   "smtSetLoadBoundary(true)", "smtSetLoadBoundary(false)",
   "if (smtInertState.length) return",
