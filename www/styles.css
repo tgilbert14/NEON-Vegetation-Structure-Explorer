@@ -634,7 +634,10 @@ table.dataTable td, table.dataTable th { border-color: #eef1ec !important; color
 .si-bio { color: var(--green); font-weight: 600; margin-top: 2px; }
 .si-coords { font-size: 12px; color: var(--muted); margin-top: 3px; }
 .si-coords .bi { color: var(--terra); }
-.si-code { color: var(--muted); font-weight: 700; }
+/* The site code sits in the dialog's title bar, so it takes the bar's own text
+   colour: 6.1:1 on light pine, 7.0:1 on the dark-mode green. The muted grey it
+   had measured 1.1:1 and 1.3:1. */
+.si-code { color: inherit; font-weight: 700; }
 .si-stats { display: flex; gap: 10px; margin: 4px 0 8px; }
 .si-stat { flex: 1; background: var(--bg); border-radius: 10px; padding: 9px 8px; text-align: center; }
 .si-stat-n { font-weight: 800; font-size: 18px; color: var(--pine); }
