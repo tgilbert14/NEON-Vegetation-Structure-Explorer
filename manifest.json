@@ -3250,7 +3250,7 @@
       "checksum": "847870aed29973aab3c8c2b8d7e25332"
     },
     "R/annual_signals.R": {
-      "checksum": "e4a7374ffe533d6e95072064f02fb520"
+      "checksum": "a642f5472cbf134699f5579a0fac6ba6"
     },
     "R/build_receipt.R": {
       "checksum": "61566309928c76ab0f752865863d7da3"
@@ -3304,7 +3304,7 @@
       "checksum": "9ab19bd59c29ee70aaeff0e1df59aff6"
     },
     "www/veg.css": {
-      "checksum": "73dbdc6733c8b587f738b493b494e447"
+      "checksum": "87f72407de9db9141464fa1eb0779d65"
     },
     "www/vendor/driver/driver.css": {
       "checksum": "9a7949052a7f506e86cc0fe3b6bf1733"

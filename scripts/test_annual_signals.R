@@ -201,8 +201,19 @@ check(all(grepl("Not tested in this release.", html, fixed = TRUE)), "every deta
 harv_wait <- veg_rows$waiting_for[veg_rows$tier %in% "lead" & veg_rows$setting %in% setting_of[["HARV"]] & row_site == ""][1]
 check(!is.na(harv_wait) && nzchar(harv_wait) &&
         grepl(sprintf("A test waits for %s.", sub("\\.$", "", harv_wait)), html[["HARV"]], fixed = TRUE) &&
-        lengths(regmatches(html[["HARV"]], gregexpr("<td>yes</td>", html[["HARV"]]))) == 4L,
+        lengths(regmatches(html[["HARV"]], gregexpr("class=\"clim-count\">yes</td>", html[["HARV"]], fixed = TRUE))) == 4L,
       sprintf("HARV's detail says what a test waits for (%s) and marks 4 counted years", harv_wait))
+# "Counts toward six" names a test, so it shows only where the table states an
+# expectation; a site with no stated driver lists its years without it.
+none_with_years <- SITES[vapply(SITES, function(s) identical(CARDS[[s]]$ln$tier, "none") && nrow(CARDS[[s]]$f) > 0L,
+                                logical(1))]
+check(length(none_with_years) > 0L &&
+        all(vapply(none_with_years, function(s) grepl("<table", html[[s]], fixed = TRUE) &&
+                     !grepl("Counts toward six", html[[s]], fixed = TRUE) && !grepl(">yes</td>", html[[s]], fixed = TRUE),
+                   logical(1))) &&
+        all(vapply(lead, function(s) grepl("Counts toward six", html[[s]], fixed = TRUE), logical(1))),
+      sprintf("the Counts toward six column shows at the %d sites that state an expectation and at none of the %d no-driver sites with yearly rows (%s)",
+              length(lead), length(none_with_years), paste(none_with_years, collapse = ", ")))
 txt <- c(VEG_CLIMATE_CARD_NOTES, ANNUAL_SIGNALS_TEXT, annual_signals_thin_rule(), unique(FEED$note), unique(FEED$unit),
          unique(FEED$effort_unit))
 check(!any(banned(txt)[c("em_dash", "banned_word", "capital_p")]), "the feed's words keep the same rules")

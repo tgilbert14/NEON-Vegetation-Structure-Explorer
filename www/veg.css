@@ -600,7 +600,7 @@ button.podium-card { display: block; }
 .ec-clim-more a { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 .clim-note { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 8px 0; }
 .clim-note b { color: var(--ink); }
-.clim-years th:last-child, .clim-years td:last-child { text-align: left; }
+.clim-years .clim-count { text-align: left; }
 [data-bs-theme="dark"] .ec-clim-site { color: #e0b43a; }
 @media (max-width: 575px) { .ec-clim-line { font-size: 13.5px; } .ec-clim-caveat, .ec-clim-site { font-size: 12.5px; } }
 @media (prefers-reduced-motion: reduce) { .ec-climate { animation: none; } }

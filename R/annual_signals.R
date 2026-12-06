@@ -408,6 +408,9 @@ veg_climate_detail <- function(test, ln, f, plots, site, clim) {
     else "No trees here were remeasured about a year apart, so there is no yearly growth series yet."
     tags$p(class = "clim-note", tags$b("The years behind it. "), paste0(why_none, seasons_line))
   } else {
+    # Which years count toward a test: shown only where the table states an
+    # expectation. A site with no stated driver has no test, so no such column.
+    counts <- nrow(lead) > 0L
     status <- ifelse(yrs$year %in% (counted$year %||% integer()), "yes",
                      ifelse(yrs$thin, "no, thin", "no, earlier plots"))
     htmltools::tagList(
@@ -420,12 +423,12 @@ veg_climate_detail <- function(test, ln, f, plots, site, clim) {
                 VEG_GROWTH_MIN_PLOTS, VEG_GROWTH_MIN_PLANTS)),
       tags$div(class = "sampling-table-wrap",
         tags$table(class = "sampling-table clim-years",
-          tags$thead(tags$tr(tags$th("Year"), tags$th("Plots"), tags$th("Stems"),
-                             tags$th("Plot set"), tags$th("Counts toward six"))),
+          tags$thead(tags$tr(tags$th("Year"), tags$th("Plots"), tags$th("Stems"), tags$th("Plot set"),
+                             if (counts) tags$th(class = "clim-count", "Counts toward six"))),
           tags$tbody(lapply(seq_len(nrow(yrs)), function(i) tags$tr(
             tags$td(yrs$year[i]), tags$td(yrs$plots[i]), tags$td(yrs$stems[i]),
             tags$td(if (is.na(yrs$plot_set[i])) "" else yrs$plot_set[i]),
-            tags$td(status[i])))))))
+            if (counts) tags$td(class = "clim-count", status[i])))))))
   }
   weather <- if (!is.null(clim$meta$doi))
     tags$p(class = "clim-note", tags$b("Where the weather comes from. "),
