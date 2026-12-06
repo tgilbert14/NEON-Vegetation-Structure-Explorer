@@ -878,6 +878,34 @@ server <- function(input, output, session) {
     veg_issue_notes(rv$site, if (is.null(h)) NULL else h$date, "change")
   })
 
+  # ---- The site's stated climate driver (R/climate.R) -----------------------
+  # The driver comes from the site's climate setting through the stated table
+  # (data/driver_priors.csv), never from a search. Tree growth is not tested in
+  # this release (the table marks veg_dbh_increment testable "no"), so the
+  # layer returns the setting, the expectation or why none is stated, and how
+  # many years of the yearly series (data/annual_signals.rds, the Atlas feed)
+  # the latest set of plots holds. No r, no p, no scatter.
+  clim_feed <- reactive({
+    s <- rv$site; if (is.null(s) || is.null(CLIM_FEED)) return(NULL)
+    f <- CLIM_FEED[CLIM_FEED$site == s, , drop = FALSE]
+    if (nrow(f)) f[order(f$year), , drop = FALSE] else NULL
+  })
+  clim_test <- reactive({
+    s <- rv$site; if (is.null(s) || is.null(CLIM)) return(NULL)
+    tryCatch(climate_driver_test(CLIM, s, "veg_dbh_increment", annual_signals_card_series(clim_feed())),
+             error = function(e) NULL)
+  })
+  clim_lines <- reactive(climate_card_lines(clim_test(), "Tree growth", "trees"))
+  output$climateDriver <- renderUI(veg_climate_card(clim_lines(), rv$site))
+  observeEvent(input$climDetail, {
+    t <- clim_test(); ln <- clim_lines(); s <- rv$site
+    if (is.null(t) || is.null(ln)) return()
+    showModal(modalDialog(
+      title = tagList(bs_icon("cloud-sun", `aria-hidden` = "true"), sprintf(" This site's climate driver (%s)", s)),
+      easyClose = TRUE, size = "l", footer = modalButton("Close"),
+      div(class = "clim-detail", veg_climate_detail(t, ln, clim_feed(), rv$plots, s, CLIM))))
+  })
+
   # ---- GROWTH & MORTALITY -------------------------------------------------
   output$growthPlot <- renderPlotly({
     sp <- SP(); g <- tree_growth(rv$trees, sp, rv$plots); if (is.null(g) || !nrow(g)) return(note_plot(sprintf("No supported remeasured %s yet for a growth estimate", sp$nouns)))

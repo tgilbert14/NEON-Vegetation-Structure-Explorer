@@ -3105,6 +3105,15 @@
     "data-sample/demo.rds": {
       "checksum": "e65eb797d9e0569519d02b1e80208887"
     },
+    "data/annual_signals.rds": {
+      "checksum": "b1c7b345d091c81f3322a6313d20ecf1"
+    },
+    "data/climate.rds": {
+      "checksum": "7996ccc3a5c60d351502d88b960cac1c"
+    },
+    "data/driver_priors.csv": {
+      "checksum": "1d82047d27a7f57f1f1b57ea79518138"
+    },
     "data/search_index.rds": {
       "checksum": "6b1eeab3f919fce1ee0eaaf38a896c60"
     },
@@ -3238,10 +3247,16 @@
       "checksum": "f1724cfbdaea2c252f9dba1c9dd5c042"
     },
     "global.R": {
-      "checksum": "e0c3f862a3fe1c40c866707edf91969e"
+      "checksum": "847870aed29973aab3c8c2b8d7e25332"
+    },
+    "R/annual_signals.R": {
+      "checksum": "a642f5472cbf134699f5579a0fac6ba6"
     },
     "R/build_receipt.R": {
-      "checksum": "d4155698bc2389ce721b32af090c847c"
+      "checksum": "61566309928c76ab0f752865863d7da3"
+    },
+    "R/climate.R": {
+      "checksum": "bb8fc3a7c76767fb7a75c3b961291e2b"
     },
     "R/map_picker.R": {
       "checksum": "c86379a3c534368a8e579bc0db03907f"
@@ -3262,13 +3277,13 @@
       "checksum": "ba80bb0d6b85ff9c118419ba3cb93bf9"
     },
     "R/veg_helpers.R": {
-      "checksum": "9613b103755e7d057a030cf4d9ef1d26"
+      "checksum": "a1a98c1d45f2048c6180cd7c423549d2"
     },
     "server.R": {
-      "checksum": "80bcce8a7722070ada41633947cd7049"
+      "checksum": "eca5f9f431c1a005d6d302d5d01a94c9"
     },
     "ui.R": {
-      "checksum": "58946c71151eb7dbf4a9f6d0ee52af08"
+      "checksum": "e423d3049bddbe6b214ffd7a259820a0"
     },
     "www/app.js": {
       "checksum": "79cf712c696ae57e3a9d4ad5c36a44e3"
@@ -3289,7 +3304,7 @@
       "checksum": "9ab19bd59c29ee70aaeff0e1df59aff6"
     },
     "www/veg.css": {
-      "checksum": "93659d125a773b5e1e71fe8e3904c009"
+      "checksum": "87f72407de9db9141464fa1eb0779d65"
     },
     "www/vendor/driver/driver.css": {
       "checksum": "9a7949052a7f506e86cc0fe3b6bf1733"

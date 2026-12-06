@@ -1276,3 +1276,62 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
   overflow, no 0-width widget.
 - **Next action:** the lead reviews draft PR `effort/2026-12`; consider per-channel dot scaling on the
   map (shrub stems/ha dwarf tree stems/ha).
+
+### 2026-12-05 MST - climate card and yearly growth feed (shared layer 2026-12-2) / [Claude]
+
+- **Scope:** branch `drivers/2026-12-2` from `main` at `b53af40`. No change to the site bundles,
+  `data-sample/`, the builder, curation or the fetch lane.
+- **Layer:** `R/climate.R`, `data/driver_priors.csv`, `data/climate.rds` and `scripts/test_climate.R`
+  copied byte for byte from `climate-v2/` (md5s as in its SYNC.md section 1). The table marks
+  `veg_dbh_increment` testable "no", so no card returns r or p and the app draws no scatter.
+- **Card:** top of the Change tab, above the growth row, as wide as the growth column from 768 px up.
+  It prints the layer's lines from `climate_driver_test(CLIM, site, "veg_dbh_increment", y)`, with y
+  the feed's non-thin years on the latest plot set; SOAP adds one Creek Fire line. "Why this driver,
+  and the years behind it" opens the reason and source, why a tape step is too coarse for a yearly
+  test, the years per plot set and the Daymet source. Over 42 sites: 14 "Not tested in this release"
+  (13 "n of 6 years so far", SERC "6 years on file") and 28 with no stated driver (27 with a "Waiting
+  for" line; PUUM's table row has no waiting text).
+- **Feed:** `scripts/build_annual_signals.R` writes `data/annual_signals.rds`
+  (`neon-annual-signals-v1`) from the committed bundles: 210 rows, 30 sites, 2016 to 2024, 73 thin,
+  each note "context only, not tested against weather". No rows at GUAN, JORN, LAJA, MOAB, ONAQ and
+  SRER (no honest yearly series) or at CPER, DCFS, DSNY, NOGP, SOAP and WOOD (no tree pair a year
+  apart; SOAP's 141 pairs are all 2015 to 2023). `tree_growth()` and the feed share `.growth_events()`.
+- **Publish list and CI:** `data/driver_priors.csv` in `veg_app_files()` and `ci/app.conf`; manifest by
+  `node ci/manifest.mjs fix` (77 files, terra 1.8-50, no neonUtilities). `ci/test.sh` rebuilds the feed
+  and requires the committed bytes, then runs `check_annual_signals.R`, `test_annual_signals.R`,
+  `test_climate.R` and `climate_ci_check()`. `refresh-data.yml` rebuilds the feed in each candidate,
+  runs the same two climate lines and lists the feed and both climate files in `expected_paths`, so
+  they are in `CANDIDATE-SHA256SUMS.txt`. The candidate inspector lists them too, plus
+  `R/sampling_notes.R`, which it had missed since the sampling-effort pass; its pin moved in
+  `ci/test.sh` and `docs/data-bundling-pattern.md`.
+- **Verified (this Mac, R 4.5.2):** `bash ci/test.sh` and `BOOT_PORT=7451 bash ci/local.sh` pass
+  (manifest 77 files). A local stand-in for the refresh's skip_download build (two candidates from
+  `git archive HEAD`; the workflow's build steps, leaving out `write_manifest.R` and the gates
+  `ci/test.sh` already runs) matched the workflow's 57-path inventory in both candidates, gave
+  identical sha256 lists, and kept the committed bytes of the feed, the climate files, both indexes
+  and the manifest. Playwright at 1440 and 390 px on SRER, SOAP, HARV and SERC: zero console errors, no
+  overflow.
+- **Not verified:** the workflow on GitHub (not dispatched), `write_manifest.R` on the pinned runner, the
+  Connect deploy, dark mode.
+- **Next action:** the lead reviews the draft PR and settles the open items in its body.
+
+### 2026-12-05 MST - shared climate layer 2026-12-3 re-copied into the draft / [Claude]
+
+- **Scope:** the same branch, `drivers/2026-12-2`, draft PR #26. A re-copy only; the entry above stays as
+  the record of the first build on 2026-12-2, which never merged.
+- **Copied byte for byte** from `climate-v3/`: `R/climate.R` (md5 `bb8fc3a7`), `data/driver_priors.csv`
+  (`1d82047d`) and its test as `scripts/test_climate.R` (`bd4ad47a`). `data/climate.rds` is unchanged
+  (`7996ccc3`). The version comments in `global.R` and `ci/test.sh` follow; `node ci/manifest.mjs fix`
+  changed three checksums (the two layer files and `global.R`).
+- **Cards:** no tier change; 18 cards change. 14 state an expectation (13 read "n of 6 years so far",
+  SERC "6 years on file") and 28 state none, each now saying what it waits for, PUUM included ("Waiting
+  for a dated list of droughts and storms, to set against growth between readings."). The table's
+  reasons name no site: SOAP's reads "No annual remeasure reaches 6 years.", and the app's own line still
+  names the Creek Fire. RMNP and YELL wait for "a tree-ring or growth study that gives the sign at this
+  elevation". No app test pinned the old sentences; `scripts/test_annual_signals.R` passes unchanged.
+- **Verified (this Mac, R 4.5.2):** `BOOT_PORT=7451 bash ci/local.sh` passes: 86 climate checks with 5
+  skipped, `climate_ci_check` ok, the feed matches a rebuild, manifest 77 files. Playwright at 1440 and
+  390 px on SRER, HARV, PUUM, SOAP and RMNP: zero console errors, no overflow, every card in view; shots
+  in `neon-polish-2026-12/shots/drivers-v3/veg/`.
+- **Not verified:** the refresh workflow on GitHub (not dispatched) and the Connect deploy.
+- **Next action:** the lead reviews draft PR #26.

@@ -33,7 +33,7 @@ fi
 
 # The candidate inspector is pinned: a refresh reviewer runs this exact file.
 python3 -B scripts/validation/inspect_vegetation_candidate.py --help >/dev/null
-echo "c5193f553984f63d1112bebcb1969444e714da544b749e0bac54b16900e911d4  scripts/validation/inspect_vegetation_candidate.py" \
+echo "be307798c4bfc813f4866b05f2d10d944d44e48112cb62210bccc8f11a08fe5b  scripts/validation/inspect_vegetation_candidate.py" \
   | sha256sum -c --quiet -
 
 # The cover page and the browser and server message contracts.
@@ -56,6 +56,13 @@ trap 'rm -rf "$fresh"' EXIT
 VST_SEARCH_INDEX_OUT="$fresh/search_index.rds" Rscript --vanilla scripts/build_search_index.R
 Rscript --vanilla -e "a <- readRDS('data/search_index.rds'); b <- readRDS('$fresh/search_index.rds'); if (!identical(a, b)) { print(all.equal(a, b)); stop('data/search_index.rds differs from a rebuild; run scripts/build_search_index.R and commit it') }; cat('search index matches a rebuild\n')"
 
+# The Atlas feed (data/annual_signals.rds, yearly tree growth, context only)
+# must be what the committed bundles give, and the climate card and its
+# detail must keep to their rules: no r, no p, no chart for tree growth.
+Rscript --vanilla scripts/build_annual_signals.R "$fresh/annual_signals.rds"
+Rscript --vanilla scripts/check_annual_signals.R "$fresh/annual_signals.rds"
+Rscript --vanilla scripts/test_annual_signals.R
+
 # Every site bundle has the schema, provenance and denominators the app
 # expects, and the app's own helpers rebuild every summary from the rows.
 Rscript --vanilla scripts/verify_bundle.R
@@ -67,3 +74,10 @@ Rscript --vanilla scripts/validation/test_runtime_bundle_gate.R
 # the geospatial and plotly source pins with their exact URLs and no build
 # clock, and every other package from the dated snapshot.
 Rscript --vanilla scripts/verify_manifest.R
+
+# The shared climate layer, version 2026-12-3 (R/climate.R, data/climate.rds,
+# data/driver_priors.csv, copied byte for byte): its own tests, then the check
+# that a missing or mismatched file, or a publish list without them, fails here
+# instead of hiding the climate card.
+Rscript --vanilla scripts/test_climate.R
+Rscript --vanilla -e 'source("R/climate.R"); climate_ci_check("data", "terrestrial", "veg_dbh_increment")'

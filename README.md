@@ -148,6 +148,7 @@ The rules are contract `NEON-VST-DP1.10098.001-v3`. What decides which records c
 | Data-quality flags | Verify-not-wrong checks: Live recorded after an all-dead event (high), a diameter jump over 5 cm/yr (high), a shrink steeper than 2 cm/yr (warn), a size out of line with the plant's records (warn), a moved measurement point (info). | Flags are for review; nothing is deleted. |
 | Network context | Sites whose default measurement channel matches this place's, lined up by observed woody-species count; each label carries the site's plot count. | A raw count, not a biodiversity ranking: sites with more plots and plants find more species. |
 | How this site was sampled | One view, opened from the density, growth and mortality banners and the network chart: plot visits per year (tower, distributed, supported, held) measured from the bundle, why plots are held, and the site's dated notes from NEON's change log (`R/sampling_notes.R`). | The same notes go in the PDF report and the zip (`sampling_notes.csv`, `sampling_effort_by_year.csv`). |
+| This site's climate driver | A small card at the top of the Change tab, from the suite's shared climate layer (`R/climate.R`, version 2026-12-3): the site's climate setting from Daymet normals, then the stated expectation for tree growth from `data/driver_priors.csv`, or that none is stated and what it waits for. The 12 temperate forest and 2 maritime conifer sites state a low-confidence expectation (April to September rain minus evaporative demand); the other 28 state none, and each card says what it waits for. The link opens the reason, its source, and the years behind the count. | Not tested in this release: no r, no p and no chart anywhere for tree growth. The card counts the years of yearly growth on the latest set of plots ("4 of 6 years so far" at HARV, "6 years on file" at SERC). One year's growth is often one or two steps of the 0.1 cm tape, and NEON changed which tower plots it remeasures each year. SOAP's card names the 2020 Creek Fire. |
 
 The full rules are in [docs/SCIENCE-CONTRACT.md](docs/SCIENCE-CONTRACT.md).
 
@@ -169,6 +170,17 @@ release **RELEASE-2026** with provisional data excluded
   [docs/VEGETATION-SOURCE-RECEIPT.md](docs/VEGETATION-SOURCE-RECEIPT.md) records the checksums.
 - RELEASE-2026 has 4,365 measurement rows in 49 plot-events at 11 sites with no matching published
   plot-opportunity row. They stay visible and are held; no effort, date, area or zero is invented.
+- `data/annual_signals.rds` is the yearly tree-growth series the NEON Response Atlas can read (contract
+  `neon-annual-signals-v1`, signal `veg_dbh_increment`): for each site and year, the median over plots
+  of each plot's median diameter change for live trees of 10 cm or more measured about a year apart,
+  with the stems and plots behind it. `scripts/build_annual_signals.R` builds it from the committed
+  bundles, and every row's note says it is context only, not tested against weather. 210 rows at 30
+  sites, 2016 to 2024, 73 of them thin. The other 12 sites have no rows: the desert and tropical dry
+  sites have no honest yearly series, and six more have no tree remeasured about a year apart.
+- `R/climate.R`, `data/climate.rds` and `data/driver_priors.csv` are byte-for-byte copies of the
+  suite's shared climate layer, version 2026-12-3. The weather is Daymet v4 R1, daily 1 km estimates
+  at each site's coordinates for 1991 to 2025 (Thornton and others 2022,
+  [doi 10.3334/ORNLDAAC/2129](https://doi.org/10.3334/ORNLDAAC/2129)).
 
 Cite the data as NEON asks:
 
@@ -212,8 +224,10 @@ If you changed a file the app publishes, `node ci/manifest.mjs fix` updates its 
 - **Monthly check.** `refresh-data.yml` runs on the 3rd of each month at 13:17 UTC (06:17 in Arizona) and
   on demand. It checks the `NEON_TOKEN` secret against a NEON data endpoint, pulls the pinned release,
   builds all 42 bundles twice to prove the build is byte-identical, validates them and uploads the result
-  as an artifact kept for 7 days. Every job is read-only: it creates no branch, opens no pull request and
-  pushes nothing.
+  as an artifact kept for 7 days. Each candidate rebuilds `data/annual_signals.rds` from its own bundles
+  and carries the two shared climate files unchanged; all three are in its checksum receipt
+  (`CANDIDATE-SHA256SUMS.txt`) and in the candidate inspector's inventory. Every job is read-only: it
+  creates no branch, opens no pull request and pushes nothing.
 - **Data changes.** New data reaches production only through a reviewed pull request: the owner labels it
   `build-vegetation-candidate`, the same workflow builds a candidate for that exact head, the validated
   artifact is promoted onto the branch as one change, `check` passes, and a person merges.
@@ -234,6 +248,9 @@ server.R                  outputs, downloads, QC inspector, search, compare
 R/veg_helpers.R           the measurement engine: channels, snapshots, per-hectare summaries, growth, mortality, QC
 R/size_plausibility.R     size screen shared with the bundle builder
 R/neon_issue_log.R        curated NEON issue-log notes shown beside the numbers they qualify
+R/sampling_notes.R        dated sampling notes and plot visits per year ("How this site was sampled")
+R/climate.R               the suite's shared climate layer (a copy; never edit it here)
+R/annual_signals.R        the yearly tree-growth feed and the climate card's app-side parts
 R/build_receipt.R         the deployed file set and the build digest meta tag
 R/map_picker.R            national place map
 R/report_pdf.R            one-page PDF brief
@@ -242,6 +259,9 @@ www/                      styles, app.js (loader, tour, downloads), pincards.js,
 data/sites/               42 per-site bundles
 data/site_index.rds       place-map index
 data/search_index.rds     network search index
+data/annual_signals.rds   yearly tree growth for the Response Atlas, context only
+data/climate.rds          Daymet weather and climate settings (shared layer)
+data/driver_priors.csv    the suite's stated drivers (shared layer)
 data/source/              source checksums and the data-quality audit
 data-sample/demo.rds      fallback demo bundle
 scripts/                  fetch, bundle, index, manifest and verification scripts; cover and browser checks

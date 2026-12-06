@@ -101,9 +101,15 @@ had SHA-256
 The current tracked inspector at
 `scripts/validation/inspect_vegetation_candidate.py` also enforces the retained
 2026-07-15 source provenance, including exact Plotly 4.12.0, and has SHA-256
-`c5193f553984f63d1112bebcb1969444e714da544b749e0bac54b16900e911d4`;
-CI pins those exact current bytes. Keep its log outside the extracted candidate
-root so the fail-closed 55-file inventory is not changed:
+`be307798c4bfc813f4866b05f2d10d944d44e48112cb62210bccc8f11a08fe5b`;
+CI pins those exact current bytes. Since the 2026-12 climate card the candidate
+also carries `data/annual_signals.rds` (rebuilt from the candidate's bundles)
+and the two shared climate files `data/climate.rds` and
+`data/driver_priors.csv` (unchanged from the builder commit), all three in
+`CANDIDATE-SHA256SUMS.txt`, and the runtime inventory adds `R/climate.R`,
+`R/annual_signals.R` and `R/sampling_notes.R`. Keep its log outside the
+extracted candidate root so the fail-closed 58-file inventory is not changed
+(an artifact built before that change has 55 files and fails this inspector):
 
 ```bash
 VEG_AUDIT_ROOT=$(mktemp -d)

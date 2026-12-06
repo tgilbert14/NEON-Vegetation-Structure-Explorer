@@ -169,6 +169,8 @@ ui <- bslib::page_fillable(
         div(class = "tab-head", div(class = "tab-head-text",
           h4("How do the plants change?"),
           p("Like-for-like diameter change between supported remeasurements, plus transparent status and cohort-mortality summaries."))),
+        # the site's stated climate driver for tree growth, beside the growth chart (not tested in this release)
+        uiOutput("climateDriver"),
         layout_columns(col_widths = c(7, 5),
           card(full_screen = TRUE,
             card_head("graph-up", "Annualized diameter change",

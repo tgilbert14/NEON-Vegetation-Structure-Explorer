@@ -17,7 +17,8 @@ veg_app_files <- function(root = ".") {
     "global.R", "ui.R", "server.R",
     list.files("R", pattern = "\\.R$", full.names = TRUE),
     list.files("www", recursive = TRUE, full.names = TRUE),
-    Sys.glob("data/*.rds"),                                       # precomputed indexes
+    Sys.glob("data/*.rds"),                                       # precomputed indexes, climate, Atlas feed
+    "data/driver_priors.csv",                                     # the shared climate layer's stated drivers
     list.files("data/sites", pattern = "\\.rds$", full.names = TRUE),
     list.files("data-sample", pattern = "\\.rds$", full.names = TRUE)
   )

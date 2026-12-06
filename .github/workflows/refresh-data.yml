@@ -414,6 +414,9 @@ jobs:
               fi
               Rscript --vanilla scripts/build_site_index.R
               Rscript --vanilla scripts/build_search_index.R
+              # The Atlas feed (context only) is rebuilt from these bundles; the
+              # shared climate files come unchanged from the builder commit.
+              Rscript --vanilla scripts/build_annual_signals.R
               Rscript --vanilla scripts/write_data_quality_audit.R
               if [[ "$SKIP_DOWNLOAD" != "true" ]]; then
                 Rscript --vanilla scripts/write_source_receipt.R
@@ -426,6 +429,8 @@ jobs:
               Rscript --vanilla scripts/validation/test_runtime_bundle_gate.R
               Rscript --vanilla scripts/write_manifest.R
               Rscript --vanilla scripts/verify_manifest.R
+              Rscript --vanilla scripts/test_climate.R
+              Rscript --vanilla -e 'source("R/climate.R"); climate_ci_check("data", "terrestrial", "veg_dbh_increment")'
               Rscript --vanilla -e 'Sys.setenv(VST_LIVE="0"); source("global.R"); source("ui.R"); source("server.R"); stopifnot(length(BUNDLED) == 42L, is.function(server))'
             )
           }
@@ -440,6 +445,9 @@ jobs:
           expected_paths=(
             data/site_index.rds
             data/search_index.rds
+            data/annual_signals.rds
+            data/climate.rds
+            data/driver_priors.csv
             data/source/vegetation-raw-SHA256SUMS.txt
             data/source/vegetation-raw-family-SHA256.txt
             data/source/vegetation-fetch-runtime.txt

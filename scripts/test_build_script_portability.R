@@ -7,7 +7,8 @@ targets <- c(
   "scripts/build_site_index.R", "scripts/build_search_index.R",
   "scripts/refresh_data.R", "scripts/write_data_quality_audit.R",
   "scripts/write_source_receipt.R", "scripts/derived_parity.R",
-  "scripts/verify_derived_parity.R"
+  "scripts/verify_derived_parity.R", "scripts/build_annual_signals.R",
+  "scripts/check_annual_signals.R"
 )
 invisible(lapply(targets, parse))
 texts <- stats::setNames(
@@ -44,7 +45,12 @@ required <- list(
   "scripts/refresh_data.R" = c(
     "VST_CANDIDATE_ROOT", "outside the repository", "must be empty",
     "VST_SOURCE_NORMALIZATION", "sourceNormalization", "--show-toplevel",
-    "--porcelain=v1", "local candidate source is dirty", "head_commit"
+    "--porcelain=v1", "local candidate source is dirty", "head_commit",
+    "VST_ANNUAL_SIGNALS_OUT", "scripts/build_annual_signals.R"
+  ),
+  "scripts/build_annual_signals.R" = c(
+    "VST_SITE_DIR", "VST_SITE_INDEX", "VST_ANNUAL_SIGNALS_OUT",
+    "vst_assert_site_inventory", "annual_signals_contract_problems"
   ),
   "scripts/write_data_quality_audit.R" = c(
     "VST_SITE_DIR", "VST_DATA_QUALITY_AUDIT_OUT",
@@ -80,6 +86,11 @@ for (path in names(required)) {
     stop(sprintf("%s lacks portability contract(s): %s",
                  path, paste(missing, collapse = ", ")), call. = FALSE)
 }
+
+# The Atlas feed carries no build date, so the same bundles give the same file.
+if (any(vapply(c("Sys[.]time\\s*\\(", "Sys[.]Date\\s*\\("), grepl, logical(1),
+               x = texts[["scripts/build_annual_signals.R"]], perl = TRUE)))
+  stop("build_annual_signals.R must not contain wall-clock inputs", call. = FALSE)
 
 audit_text <- texts[["scripts/write_data_quality_audit.R"]]
 wall_clock <- c("Sys[.]time\\s*\\(", "Sys[.]Date\\s*\\(", "built_at")
@@ -136,7 +147,9 @@ candidate_allowlist_tokens <- c(
   "vegetation-bundle-family-SHA256.txt",
   "vegetation-data-quality-audit.csv",
   "vegetation-data-quality-audit-SHA256.txt",
-  "docs/VEGETATION-SOURCE-RECEIPT.md"
+  "docs/VEGETATION-SOURCE-RECEIPT.md",
+  "data/annual_signals.rds", "data/climate.rds", "data/driver_priors.csv",
+  "Rscript --vanilla scripts/build_annual_signals.R"
 )
 missing_allowlist <- candidate_allowlist_tokens[
   !vapply(candidate_allowlist_tokens, grepl, logical(1), x = workflow, fixed = TRUE)

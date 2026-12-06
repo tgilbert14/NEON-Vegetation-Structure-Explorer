@@ -71,6 +71,12 @@ CANDIDATE_PAYLOAD_PATHS: Tuple[str, ...] = tuple(sorted(
     + (
         "data/site_index.rds",
         "data/search_index.rds",
+        # The Atlas feed is rebuilt in each candidate; the two shared climate
+        # files come unchanged from the builder commit. All three are runtime
+        # files, so the receipt carries them.
+        "data/annual_signals.rds",
+        "data/climate.rds",
+        "data/driver_priors.csv",
         "data-sample/demo.rds",
         "manifest.json",
         "docs/VEGETATION-SOURCE-RECEIPT.md",
@@ -107,7 +113,9 @@ EXPECTED_RUNTIME_FILES = frozenset(
         "R/map_picker.R", "R/report_pdf.R", "R/site_metadata.R",
         "R/build_receipt.R", "R/neon_issue_log.R",
         "R/size_plausibility.R", "R/veg_helpers.R",
+        "R/sampling_notes.R", "R/climate.R", "R/annual_signals.R",
         "data/site_index.rds", "data/search_index.rds",
+        "data/annual_signals.rds", "data/climate.rds", "data/driver_priors.csv",
         "data-sample/demo.rds",
     )
     + WWW_RUNTIME_FILES
@@ -1261,8 +1269,8 @@ def audit_candidate(root: Path) -> Dict[str, Any]:
             "candidate directory inventory differs: "
             f"missing=[{display_set(EXPECTED_DIRECTORIES - directories)}] "
             f"extra=[{display_set(directories - EXPECTED_DIRECTORIES)}]")
-    require(len(files) == 55 and len(CANDIDATE_PAYLOAD_PATHS) == 54,
-            "internal promotion inventory count contract is not 54+1")
+    require(len(files) == 58 and len(CANDIDATE_PAYLOAD_PATHS) == 57,
+            "internal promotion inventory count contract is not 57+1")
 
     hashes = Hashes(root)
     _, candidate_ledger_sha256 = verify_candidate_checksums(root, hashes)
