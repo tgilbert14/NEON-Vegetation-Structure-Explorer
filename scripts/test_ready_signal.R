@@ -116,14 +116,15 @@ check(nrow(now) >= 1L && all(now$early),
       "ingest() and load_site() send loadDone at once only in a branch that returns (refused, empty or failed)")
 
 # ---- www/app.js ----------------------------------------------------------------
-# Only the server's loadDone runs the ready routine (scripts/check_browser_contracts.mjs
-# already forbids a timer that calls it).
+# Only the server's loadDone calls the ready routine. The one timer allowed to run
+# it, the 95 s safety net in smtLoadStart(), hands the function to setTimeout and
+# is checked in scripts/check_browser_contracts.mjs.
 js <- readLines("www/app.js", warn = FALSE)
 code <- js[!grepl("^\\s*(//|/\\*|\\*)", js)]
 calls <- grep("smtLoadDone\\s*\\(", code, value = TRUE)
 calls <- calls[!grepl("function\\s+smtLoadDone\\s*\\(", calls)]
 check(length(calls) == 1L && grepl('addCustomMessageHandler("loadDone"', calls, fixed = TRUE),
-      sprintf("www/app.js: only the loadDone handler calls smtLoadDone() (found %d call%s)",
+      sprintf("www/app.js: only the loadDone handler calls smtLoadDone() directly (found %d call%s)",
               length(calls), if (length(calls) == 1L) "" else "s"))
 start <- grep("^function animateCount\\(", js)
 end <- if (length(start) == 1L) start - 1L + which(grepl("^\\}", js[start:length(js)]))[1] else NA

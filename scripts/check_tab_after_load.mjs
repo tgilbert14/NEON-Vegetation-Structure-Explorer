@@ -20,13 +20,21 @@
 //           marker sits in one; the button is the real one) and clicks Change
 //           at ready. Once per remaining site.
 //
+// And one safety net: a load that never says ready must not hold the page. The
+// app has no test hook for its timers, so a fresh page runs on Playwright's
+// clock, calls smtLoadStart() directly with no load behind it, and moves the
+// clock: at 89 s the overlay is up with the 25 s note, at 91 s with the 90 s
+// note, and at 96 s it is down and the page is no longer inert. A second start
+// right after a loadDone at 92 s must still be up 10 s later, so the first
+// start's pending lift cannot close a later load early.
+//
 // Needs Playwright with Chromium (npm install -g playwright; npx playwright install chromium).
 // Usage, against a running app (ci/boot.sh stops the app it starts, so start one
 // yourself, for example on port 7461):
 //   NODE_PATH="$(npm root -g)" node scripts/check_tab_after_load.mjs [base-url] [SITE,SITE,...]
 // Defaults: http://127.0.0.1:7461 and SRER,HARV,KONZ. Exit 0 when every load
-// keeps the tab and the picker draws, 1 when any does not, 2 when the check
-// could not run.
+// keeps the tab, the picker draws and the safety net lifts the overlay, 1 when
+// any does not, 2 when the check could not run.
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -211,11 +219,60 @@ if (sites.length >= 2) {
   noteErrors("in the change-site page", errors);
   await ctx.close();
 }
+
+// safety net: a start with no load behind it, on the page's own clock
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.route(/neonscience\.org/i, (r) => r.abort());
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  const overlay = () => page.evaluate(() => {
+    const ov = document.getElementById("loadOverlay");
+    const note = document.querySelector(".load-note");
+    const main = document.getElementById("appMain");
+    return {
+      up: !!ov && ov.getAttribute("aria-hidden") === "false" && getComputedStyle(ov).display !== "none",
+      note: note ? note.textContent.trim() : "",
+      inert: !!main && main.hasAttribute("inert"),
+    };
+  });
+  const expect = (label, s, up, noteStart) => {
+    const ok = s.up === up && (!up || s.note.startsWith(noteStart)) && (up || !s.inert);
+    checks++;
+    if (!ok) failed++;
+    console.log(`${ok ? "ok  " : "FAIL"} safety net, ${label}: the overlay is ${s.up ? "up" : "down"}` +
+      `${s.up ? `, note "${s.note.slice(0, 48)}"` : `, the page is ${s.inert ? "still inert" : "usable"}`}` +
+      `${ok ? "" : ` (expected ${up ? `up with "${noteStart}..."` : "down and usable"})`}`);
+  };
+  try {
+    await page.clock.install();
+    await page.goto(`${base}/`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.waitForFunction(() => window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected(), null, { timeout: 120000 });
+    await settle(page);
+    await page.evaluate(() => smtLoadStart("safety net check"));
+    await page.clock.runFor(89000);
+    expect("89 s after a start that never hears loadDone", await overlay(), true, "Still working. This place");
+    await page.clock.runFor(2000);
+    expect("91 s", await overlay(), true, "Still working after 90 seconds");
+    await page.clock.runFor(5000);
+    expect("96 s", await overlay(), false, "");
+    await page.evaluate(() => smtLoadStart("first"));
+    await page.clock.runFor(92000);
+    await page.evaluate(() => { smtLoadDone(); smtLoadStart("second"); });
+    await page.clock.runFor(10000);
+    expect("a start right after a loadDone at 92 s, 10 s later", await overlay(), true, "Opening the measurements");
+    await page.evaluate(() => smtLoadDone());
+  } catch (e) { broken++; console.log(`ERR  safety net: ${String(e.message).split("\n")[0]}`); }
+  noteErrors("in the safety-net page", errors);
+  await ctx.close();
+}
 await browser.close();
 
 if (broken) {
   console.log(`${broken} way${broken === 1 ? "" : "s"} in could not be checked.`);
   process.exit(2);
 }
-console.log(failed ? `${failed} of ${checks} checks failed.` : `All ${checks} checks passed: every load kept the chosen tab and the picker drew.`);
+console.log(failed ? `${failed} of ${checks} checks failed.` : `All ${checks} checks passed: every load kept the chosen tab, the picker drew, and the safety net lifted the overlay.`);
 process.exit(failed ? 1 : 0);
