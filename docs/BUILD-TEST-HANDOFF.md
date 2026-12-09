@@ -1475,5 +1475,6 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
 
 - `www/dialog-focus.js`, the shared suite block (byte copy, md5 `362590c1766591421ef3d73020197f60`),
   loaded in `ui.R` right after `pincards.js` with `asset_url()`; it joins the inspector's runtime list
-  (new sha256 pin in `ci/test.sh`). **Next action:** the lead decides where the committed browser check
-  lives (`ci/phone.mjs` is a suite template file), then reviews the draft PR.
+  (new sha256 pin in `ci/test.sh`). The phone session checks it through `DIALOG_OPENERS` in
+  `ci/app.conf` (template `ci/phone.mjs` md5 `a6fd7e7ec2cceedafa92476f83a0fb97`). **Next action:** the
+  lead reviews the draft PR.
