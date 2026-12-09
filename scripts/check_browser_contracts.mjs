@@ -2,7 +2,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 
-const files = ["www/app.js", "www/pincards.js"];
+const files = ["www/app.js", "www/pincards.js", "www/dialog-focus.js"];
 // Match both handler shapes so an arrow-function callback can't slip the arity
 // check: `function (payload)`, `(payload) =>`, or a bare `payload =>`. Group 1 is
 // the handler name; the payload list is group 2/3/4 depending on the form.

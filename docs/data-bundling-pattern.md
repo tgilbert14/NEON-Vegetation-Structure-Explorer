@@ -101,7 +101,7 @@ had SHA-256
 The current tracked inspector at
 `scripts/validation/inspect_vegetation_candidate.py` also enforces the retained
 2026-07-15 source provenance, including exact Plotly 4.12.0, and has SHA-256
-`be307798c4bfc813f4866b05f2d10d944d44e48112cb62210bccc8f11a08fe5b`;
+`c7e0ad7a61723b9c579da22c506d243b89ff9cef8b66b0b7450211cd5b284ae2`;
 CI pins those exact current bytes. Since the 2026-12 climate card the candidate
 also carries `data/annual_signals.rds` (rebuilt from the candidate's bundles)
 and the two shared climate files `data/climate.rds` and
