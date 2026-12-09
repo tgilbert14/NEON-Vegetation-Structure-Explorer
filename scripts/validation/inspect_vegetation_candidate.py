@@ -94,6 +94,7 @@ WWW_RUNTIME_FILES: Tuple[str, ...] = (
     "www/assets/vegetation-living-poster-840.webp",
     "www/assets/vegetation-living-poster.png",
     "www/assets/vegetation-living-poster.webp",
+    "www/dialog-focus.js",
     "www/pincards.js",
     "www/styles.css",
     "www/veg.css",

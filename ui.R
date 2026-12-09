@@ -34,7 +34,8 @@ ui <- bslib::page_fillable(
     tags$link(rel = "stylesheet", href = asset_url("styles.css")),
     tags$link(rel = "stylesheet", href = asset_url("veg.css")),
     tags$script(src = asset_url("app.js")),
-    tags$script(src = asset_url("pincards.js"))
+    tags$script(src = asset_url("pincards.js")),
+    tags$script(src = asset_url("dialog-focus.js"))
   ),
   useShinyjs(),
 
