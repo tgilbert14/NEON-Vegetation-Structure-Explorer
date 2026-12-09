@@ -1470,3 +1470,10 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
 - **Not verified:** the pull request's CI at the time of this entry, WebKit and Firefox, a real phone, the
   deployed app, LAJA in a browser, the refresh workflow on GitHub (not dispatched).
 - **Next action:** the lead reviews the draft PR.
+
+### 2026-12-09 MST - dialog focus returns to the opener / [Claude]
+
+- `www/dialog-focus.js`, the shared suite block (byte copy, md5 `362590c1766591421ef3d73020197f60`),
+  loaded in `ui.R` right after `pincards.js` with `asset_url()`; it joins the inspector's runtime list
+  (new sha256 pin in `ci/test.sh`). **Next action:** the lead decides where the committed browser check
+  lives (`ci/phone.mjs` is a suite template file), then reviews the draft PR.
