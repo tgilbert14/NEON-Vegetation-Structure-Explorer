@@ -270,4 +270,33 @@ check(all(banned(climate_nbsp(c("r = +0.65", "Weak link: p = 0.04")))[c("r_or_p"
         banned(climate_nbsp("No clear link. p = 0.2"))[["capital_p"]],
       "banned() still finds an r or a p that climate_nbsp() has bound, so the checks above see the page's text")
 
+cat("\n## A statistic in the app's own page text stays on one line (layer 2026-12-15)\n")
+# From 2026-12-15 climate_nbsp() also binds <, >, and the two or-equal signs
+# beside r and p. Every string the app writes with an r or a p and a spaced
+# sign goes through it where it becomes page text. The one exception is the
+# growth chart's title, which Plotly draws as one line of SVG (it does not wrap)
+# and the PNG download keeps. Fails on main 4f146c0, where the "Size vs growth"
+# popover printed "p < 0.05" as plain text and broke after the p at 375 and
+# 390 px.
+stat_re <- paste0("(^|[^[:alnum:]_.])[rp] (=|<|>|", intToUtf8(8804L), "|", intToUtf8(8805L), "|&lt;|&gt;|&le;|&ge;) ")
+chart_title <- "%s<br>Spearman r = %+.2f, p = %.3f, n = %d"   # server.R, the growthSize title
+stat_strings <- function(e, inside = FALSE) {
+  if (is.character(e)) return(if (length(e) == 1L && grepl(stat_re, e, perl = TRUE)) list(list(text = e, wrapped = inside)) else list())
+  if (!is.call(e)) return(list())
+  inside <- inside || identical(fn_of(e), "climate_nbsp")
+  out <- list()
+  for (i in seq_along(e)[-1L]) if (!identical(e[[i]], quote(expr = ))) out <- c(out, stat_strings(e[[i]], inside))
+  out
+}
+stat_hits <- do.call(rbind, lapply(c("global.R", "ui.R", "server.R", setdiff(Sys.glob("R/*.R"), "R/climate.R")), function(f) {
+  h <- unlist(lapply(parse(f, keep.source = FALSE, encoding = "UTF-8"), stat_strings), recursive = FALSE)
+  if (!length(h)) return(NULL)
+  data.frame(file = f, text = vapply(h, `[[`, "", "text"), wrapped = vapply(h, `[[`, NA, "wrapped"), stringsAsFactors = FALSE)
+}))
+loose <- stat_hits[!stat_hits$wrapped & !(stat_hits$file == "server.R" & stat_hits$text == chart_title), , drop = FALSE]
+check(any(stat_hits$wrapped & stat_hits$file == "ui.R") && any(stat_hits$text == chart_title) && !nrow(loose),
+      paste0(sprintf("every string with an r or a p and a spaced sign goes through climate_nbsp() where it becomes page text (%d of %d; the other is the growth chart's title)",
+                     sum(stat_hits$wrapped), nrow(stat_hits)),
+             if (nrow(loose)) paste0(": not through it: ", paste(sprintf("%s \"%s\"", loose$file, substr(loose$text, 1, 70)), collapse = "; ")) else ""))
+
 cat("\nAll annual-signal and climate-card checks passed.\n")
