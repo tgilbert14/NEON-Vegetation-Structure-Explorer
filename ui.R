@@ -192,7 +192,7 @@ ui <- bslib::page_fillable(
           card_head("rulers", "Does growth slow with size?",
             info_pop("Size vs growth",
               p("Each dot is a remeasured plant: its ", tags$b("last supported recorded diameter"), " (x) against its ", tags$b("annualized diameter change"), " (y), coloured by species."),
-              p("A dashed descriptive line appears only after a prespecified screen (n ≥ 12, |Spearman r| ≥ 0.15, p < 0.05). Passing the screen does not prove that size caused the pattern."))),
+              p(climate_nbsp("A dashed descriptive line appears only after a prespecified screen (n ≥ 12, |Spearman r| ≥ 0.15, p < 0.05). Passing the screen does not prove that size caused the pattern.")))),
           div(class = "sizelab-toolbar",
             tags$button(class = "smt-snap-btn", type = "button", onclick = "smtSave('growthSizeBox','NEON-VegStructure_<site>_size-vs-growth_<date>.png')", bsicons::bs_icon("camera-fill"), " Download (with pinned cards)"),
             tags$button(class = "smt-clear-btn", type = "button", onclick = "smtClearPins('growthSizeBox')", bsicons::bs_icon("eraser-fill"), " Clear pins"),

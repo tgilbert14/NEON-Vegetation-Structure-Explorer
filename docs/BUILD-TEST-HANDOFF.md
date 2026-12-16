@@ -1478,3 +1478,40 @@ BYTES PENDING / NO SCIENCE OR DRIVER DATA BYTE CHANGE.**
   it joins the inspector's runtime list (new sha256 pin in `ci/test.sh`). The phone session checks it
   through `DIALOG_OPENERS` in `ci/app.conf` (template `ci/phone.mjs` md5
   `e36cabf38645d40ddc859727a9320336`). **Next action:** the lead reviews the draft PR.
+
+### 2026-12-15 MST - climate layer of 2026-12-15, and the size screen's p kept on one line / [Claude]
+
+- **Scope:** branch `fix/stat-line-breaks` from `main` at `4f146c0` in its own worktree, a draft PR to
+  `main`, following `neon-polish-2026-12/BATCH-2026-12-15-BRIEF.md`; a bounded worker for the lead.
+- **Copied byte for byte** from `LAYER-2026-12-15`: `R/climate.R` (md5 `846fe21e`) and its test as
+  `scripts/test_climate.R` (`7d518b0a`). `climate_nbsp()` now also binds <, >, and the two or-equal
+  signs (typed or as HTML names) beside r and p. No card line changes: the old and new
+  `climate_nbsp()` give the same text for all 268 card lines the layer test builds, and no card or
+  detail here prints an r or a p.
+- **The Size vs growth popover** on the Change tab: its screen sentence now passes through
+  `climate_nbsp()` (`ui.R:195`), so "p < 0.05" stays on one line. The growth chart's title
+  ("Spearman r = ..., p = ...", `server.R:1024`) stays as it is: Plotly draws it as one line of SVG,
+  and the PNG download keeps it.
+- **Check:** a new section in `scripts/test_annual_signals.R`, "A statistic in the app's own page
+  text stays on one line", reads the parse trees of `global.R`, `ui.R`, `server.R` and `R/*.R` (not
+  the layer) and fails on any string with an r or a p and a spaced sign that does not pass through
+  `climate_nbsp()`, the chart title aside. With `main`'s `ui.R` and the new layer and test beside it,
+  it stops there, exit 1.
+- **Measured** (this Mac, Playwright 1.62.1 Chromium, mobile viewport with touch, `VST_LIVE=0`, no
+  NEON token, outside requests refused; `main` from `git archive`): SRER, HARV and SCBI at 320, 375
+  and 390 px; the Change tab, the climate detail and the Size vs growth popover. A statistic is split
+  when its characters sit on more than one line box.
+  - r or p with a sign: `main` 9 read, 6 split (after the p at 375 and 390 px, all three sites), 9
+    with a plain space; here 9 read, 0 split, 0 with a plain space.
+  - "|Spearman r| ≥ 0.15" in the same sentence: 3 of 9 split at 320 px on `main` and here.
+    `climate_nbsp()` binds a sign after "r" and a space, not after "r|"; left for the lead.
+  - Statistic text the same once a no-break space reads as a space; no console or page errors.
+- **Refresh inventory:** no file added. `node ci/manifest.mjs fix` changed two checksums
+  (`R/climate.R`, `ui.R`), 78 files. The inspector, its sha256 pin in `ci/test.sh` and
+  `expected_paths` in `refresh-data.yml` are unchanged.
+- **Local:** `BOOT_PORT=8410 bash ci/local.sh` passed (3 min 10 s): 91 climate checks with 6 skipped,
+  the annual-signal checks with the new one, boot ok, "phone ok: ?site=SRER, then HARV through the
+  picker, at 390 px", manifest 78 files.
+- **Not verified:** WebKit, Firefox and a real phone; widths other than 320, 375 and 390 px; text
+  Plotly draws as SVG; the deployed app; the refresh workflow (not dispatched).
+- **Next action:** the lead reviews the draft PR and decides on "|Spearman r| ≥ 0.15".

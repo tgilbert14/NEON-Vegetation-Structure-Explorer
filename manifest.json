@@ -3256,7 +3256,7 @@
       "checksum": "61566309928c76ab0f752865863d7da3"
     },
     "R/climate.R": {
-      "checksum": "e30e92d58be7e82d2385a4f0835c29c4"
+      "checksum": "846fe21e1f6d1747f0d8a24e6c3075b3"
     },
     "R/map_picker.R": {
       "checksum": "c86379a3c534368a8e579bc0db03907f"
@@ -3283,7 +3283,7 @@
       "checksum": "0a799f5a8b66d5d77431f481b54edeeb"
     },
     "ui.R": {
-      "checksum": "785f8b47a67ab9527f2ac4f6597cc7de"
+      "checksum": "58e64c09976f10f806ddb5a2f8ed50aa"
     },
     "www/app.js": {
       "checksum": "c85016f7e9ed90ab7283b7ed83a17f3c"
